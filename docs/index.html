@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sigmārium — AI quotas in your Mac menu bar</title>
-  <meta name="description" content="See what’s left across Codex, Claude and Antigravity in one macOS menu bar panel. Try the interactive demo, then install from GitHub.">
+  <meta name="description" content="See what’s left across Codex, Claude and Antigravity in one macOS menu bar panel. Open the interactive demo, then install from GitHub.">
   <meta name="theme-color" content="#090a0c">
   <link rel="canonical" href="https://artemhobotun.github.io/Sigmarium/">
   <meta property="og:type" content="website">
@@ -28,6 +28,7 @@
     "url": "https://artemhobotun.github.io/Sigmarium/",
     "license": "https://github.com/artemhobotun/Sigmarium/blob/main/LICENSE",
     "screenshot": "https://artemhobotun.github.io/Sigmarium/demo.png",
+    "softwareVersion": "0.1.0",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
   }
   </script>
@@ -50,8 +51,8 @@
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"></span><span>Sigmārium</span></a>
-      <nav aria-label="Primary"><a href="#demo">Demo</a><a href="#features">Features</a><a href="#install">Install</a></nav>
-      <a class="nav-source" href="https://github.com/artemhobotun/Sigmarium"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg><span>GitHub</span></a>
+      <nav aria-label="Primary"><a href="#demo" data-open-demo>Demo</a><a href="#features">Features</a><a href="#install">Install</a></nav>
+      <div class="header-actions"><button type="button" class="theme-toggle" data-site-theme aria-label="Switch site to light theme"><span aria-hidden="true">☀</span></button><a class="nav-source" href="https://github.com/artemhobotun/Sigmarium"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg><span>GitHub</span></a></div>
     </div>
   </header>
 
@@ -62,113 +63,24 @@
         <h1 id="headline">AI quotas.<br><em>One glance.</em></h1>
         <p class="lead">See what’s left in Codex, Claude and Antigravity, and when each limit resets. All from your Mac menu bar.</p>
         <div class="hero-actions">
-          <a class="button primary" href="#demo">Try the demo</a>
+          <a class="button primary" href="#demo" data-open-demo>Open the app demo</a>
           <a class="button secondary" href="#install"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Install on Mac</a>
         </div>
         <p class="requirements">macOS 14+ · Requires CodexBar · MIT license</p>
       </div>
 
-      <div id="demo" class="demo" aria-label="Interactive macOS app demo">
-        <div class="desktop" data-theme="dark" data-columns="3" data-scenario="quotas">
-          <div class="demo-menubar">
-            <span class="demo-finder">Finder</span>
-            <button type="button" class="menu-item" data-action="panel" aria-label="Toggle Sigmārium panel" aria-controls="demo-popover" aria-expanded="true"><span class="brand-mark" aria-hidden="true"></span></button>
-            <svg class="icon" aria-hidden="true"><use href="#i-wifi"/></svg>
-            <svg class="icon battery" aria-hidden="true"><use href="#i-battery"/></svg>
-            <span>09:41</span>
-          </div>
-          <div class="desktop-space">
-            <div class="demo-popover" id="demo-popover">
-              <div class="popover-heading">
-                <span class="brand-mark" aria-hidden="true"></span>
-                <strong>Sigmārium</strong>
-                <button type="button" class="status-button" aria-label="Quota health" aria-expanded="false" aria-controls="demo-health" data-action="health"><span></span></button>
-                <span class="demo-time">Updated 09:41</span>
-                <button type="button" class="app-button" data-action="refresh" aria-label="Refresh demo quotas"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></button>
-                <button type="button" class="app-button" data-scenario="appearance" aria-label="Open appearance settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg></button>
-              </div>
-              <p class="health-detail" id="demo-health" hidden>Sample quotas are current. Stale readings display their last measurement.</p>
-
-              <div class="demo-grid" id="demo-cards">
-                <article class="quota-card" data-provider="codex">
-                  <div class="quota-title"><img src="assets/logo-codex.png" alt=""><strong>Codex</strong><span data-account>Personal</span></div>
-                  <div class="quota-windows">
-                    <div><span data-window-label>5 hours</span><div class="ring blue" style="--remaining: 82"><b data-quota>82%</b></div><small data-reset>2h 14m</small></div>
-                    <div><span data-window-label>Week</span><div class="ring gold" style="--remaining: 43"><b data-quota>43%</b></div><small data-reset>3d 8h</small></div>
-                  </div>
-                  <button type="button" class="tile-action" data-action="next-account" aria-label="Show the next Codex account" hidden><span>Next account</span><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
-                  <button type="button" class="tile-action" data-action="move-tile" hidden>Move card</button>
-                </article>
-                <article class="quota-card" data-provider="claude">
-                  <div class="quota-title"><img src="assets/logo-claude.png" alt=""><strong>Claude</strong><span data-account>Pro</span></div>
-                  <div class="quota-windows">
-                    <div><span data-window-label>Session</span><div class="ring green" style="--remaining: 91"><b data-quota>91%</b></div><small data-reset>3h 22m</small></div>
-                    <div><span data-window-label>Week</span><div class="ring coral" style="--remaining: 17"><b data-quota>17%</b></div><small data-reset>2d 4h</small></div>
-                  </div>
-                  <button type="button" class="tile-action" data-action="move-tile" hidden>Move card</button>
-                </article>
-                <article class="quota-card" data-provider="antigravity">
-                  <div class="quota-title"><img src="assets/logo-antigravity.png" alt=""><strong>Antigravity</strong><span data-account>Gemini</span></div>
-                  <div class="quota-windows">
-                    <div><span data-window-label>5 hours</span><div class="ring green" style="--remaining: 75"><b data-quota>75%</b></div><small data-reset>4h 5m</small></div>
-                    <div><span data-window-label>Week</span><div class="ring blue" style="--remaining: 64"><b data-quota>64%</b></div><small data-reset>5d 12h</small></div>
-                  </div>
-                  <button type="button" class="tile-action" data-action="move-tile" hidden>Move card</button>
-                </article>
-              </div>
-
-              <button type="button" class="demo-cost-toggle" data-action="costs" aria-expanded="false" aria-controls="demo-costs"><span>API cost estimates</span><span data-cost-total>$14.20 today</span></button>
-              <div class="cost-rows" id="demo-costs" hidden>
-                <div><span>Codex</span><span data-cost="codex">$7.60</span></div>
-                <div><span>Claude</span><span data-cost="claude">$5.40</span></div>
-                <div><span>Antigravity</span><span data-cost="antigravity">$1.20</span></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="demo-controls">
-          <div class="demo-control-heading">
-            <div class="scenarios" role="group" aria-label="Demo scenarios">
-              <button type="button" data-scenario="quotas" aria-pressed="true">Quotas</button>
-              <button type="button" data-scenario="accounts" aria-pressed="false">Accounts</button>
-              <button type="button" data-scenario="appearance" aria-pressed="false">Appearance</button>
-              <button type="button" data-scenario="costs" aria-pressed="false">Costs</button>
-            </div>
-            <span class="demo-data">Sample data</span>
-          </div>
-          <p class="scenario-text" data-scenario-description>Read the remaining quota and reset time for each window. Try the refresh button or the green status dot.</p>
-          <div class="scenario-options" data-options="accounts" hidden>
-            <button type="button" class="control-button" data-action="next-account">Switch Codex account <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
-          </div>
-          <div class="scenario-options appearance-options" data-options="appearance" hidden>
-            <div class="control-group" role="group" aria-label="Panel theme">
-              <button type="button" data-theme="light" aria-pressed="false">Light</button>
-              <button type="button" data-theme="dark" aria-pressed="true">Dark</button>
-              <button type="button" data-theme="custom" aria-pressed="false">Custom</button>
-            </div>
-            <div class="control-group" role="group" aria-label="Number of columns">
-              <button type="button" data-columns="1" aria-pressed="false" aria-label="1 column">1</button>
-              <button type="button" data-columns="2" aria-pressed="false" aria-label="2 columns">2</button>
-              <button type="button" data-columns="3" aria-pressed="true" aria-label="3 columns">3</button>
-            </div>
-            <label class="glass-setting">Glass <input type="range" min="0" max="100" value="55" data-glass aria-label="Glass intensity"><output data-glass-value>55%</output></label>
-          </div>
-          <div class="scenario-options" data-options="costs" hidden>
-            <div class="control-group" role="group" aria-label="Cost period">
-              <button type="button" data-period="today" aria-pressed="true">Today</button>
-              <button type="button" data-period="week" aria-pressed="false">7 days</button>
-              <button type="button" data-period="month" aria-pressed="false">30 days</button>
-            </div>
-          </div>
-          <span class="sr-only" role="status" id="demo-announcement"></span>
-        </div>
-      </div>
+      <figure class="hero-visual">
+        <a href="#demo" data-open-demo aria-label="Open the interactive Sigmārium app">
+          <img class="hero-panel hero-panel-dark" src="demo.png" alt="Sigmārium for macOS in dark appearance">
+          <img class="hero-panel hero-panel-light" src="assets/demo-light.png" alt="Sigmārium for macOS in light appearance">
+          <span class="hero-demo-link"><span class="brand-mark" aria-hidden="true"></span> Open interactive demo</span>
+        </a>
+      </figure>
     </section>
 
     <section class="project-strip wrap" aria-label="Project on GitHub">
       <a href="https://github.com/artemhobotun/Sigmarium/stargazers"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg><span><strong data-stars>GitHub stars</strong><small>Star the project</small></span></a>
-      <a href="https://github.com/artemhobotun/Sigmarium/releases"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span><strong>Releases</strong><small>Versions and source</small></span></a>
+      <a href="https://github.com/artemhobotun/Sigmarium/releases"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span><strong>Releases</strong><small>First release · v0.1.0</small></span></a>
       <a href="https://github.com/artemhobotun/Sigmarium/graphs/contributors"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg><span><strong>Contributors</strong><small data-contributors>@artemhobotun</small></span></a>
     </section>
 
@@ -210,5 +122,93 @@ cd Sigmarium
     <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"></span><span>Sigmārium</span></a>
     <div><a href="https://github.com/artemhobotun/Sigmarium/blob/main/docs/README.ru.md" lang="ru">Русский</a><a href="https://github.com/artemhobotun/Sigmarium/issues">Issues</a><a href="https://github.com/artemhobotun/Sigmarium/blob/main/.github/CONTRIBUTING.md">Contribute</a><a href="https://github.com/artemhobotun/Sigmarium/blob/main/LICENSE">MIT</a></div>
   </footer>
+  <dialog id="demo" class="app-demo" aria-labelledby="demo-title">
+    <header class="app-demo-heading">
+      <div><strong id="demo-title">Try Sigmārium</strong><span>Sample data</span></div>
+      <button type="button" class="demo-close" data-action="close-demo" aria-label="Close app demo">×</button>
+    </header>
+    <div class="mac-desktop" data-theme="dark">
+      <div class="mac-menu">
+        <span class="demo-finder">Finder</span>
+        <button type="button" class="menu-item" data-action="panel" aria-label="Toggle Sigmārium panel" aria-controls="demo-popover" aria-expanded="true"><span class="brand-mark" aria-hidden="true"></span></button>
+        <svg class="icon" aria-hidden="true"><use href="#i-wifi"/></svg>
+        <svg class="icon" aria-hidden="true"><use href="#i-battery"/></svg>
+        <span data-clock>09:41</span>
+      </div>
+      <div class="mac-workspace">
+        <div class="mac-popover" id="demo-popover" data-columns="3">
+          <header class="mac-panel-header">
+            <span class="brand-mark" aria-hidden="true"></span><strong>Sigmārium</strong>
+            <button type="button" class="mac-control mac-health" data-action="health" aria-label="Quota status" aria-expanded="false" aria-controls="demo-health"><span></span></button>
+            <span class="mac-updated" data-updated>Updated 09:41</span>
+            <button type="button" class="mac-control" data-action="refresh" aria-label="Refresh quotas"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+            <button type="button" class="mac-control" data-action="settings" aria-label="Settings" aria-controls="demo-settings" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg></button>
+          </header>
+          <div id="demo-health" class="mac-health-detail" hidden>Antigravity 2 · Last known reading. Other sample quotas are current.</div>
+          <div id="demo-arrange" class="mac-arrange" hidden>
+            <span>Columns</span>
+            <div class="mac-segments" role="group" aria-label="Columns">
+              <button type="button" data-columns="1" aria-label="1 column" aria-pressed="false">1</button>
+              <button type="button" data-columns="2" aria-label="2 columns" aria-pressed="false">2</button>
+              <button type="button" data-columns="3" aria-label="3 columns" aria-pressed="true">3</button>
+            </div>
+            <button type="button" data-action="stack">Create stack</button>
+            <button type="button" data-action="reset">Reset order</button>
+            <button type="button" class="mac-done" data-action="done">✓ Done</button>
+          </div>
+          <div class="mac-stack-picker" id="demo-stack-picker" hidden>
+            <strong>Tiles in the stack</strong>
+            <div data-stack-choices></div>
+            <button type="button" data-action="apply-stack">Group tiles</button>
+            <button type="button" data-action="cancel-stack">Cancel</button>
+          </div>
+          <div class="mac-grid" id="demo-cards"></div>
+          <section class="mac-costs">
+            <button type="button" class="mac-cost-heading" data-action="costs" aria-expanded="false" aria-controls="demo-costs"><strong>API costs</strong><span data-cost-disclosure>⌄</span></button>
+            <div id="demo-costs" hidden>
+              <table><thead><tr><th scope="col">Account</th><th scope="col">Today</th><th scope="col">7 days</th><th scope="col">30 days</th></tr></thead>
+                <tbody><tr><th scope="row">Claude Main</th><td>$13.20</td><td>$168.40</td><td>$718.93</td></tr>
+                <tr><th scope="row">Codex 2</th><td>$4.10</td><td>$22.00</td><td>$96.50</td></tr>
+                <tr><th scope="row">Total</th><td>$17.30</td><td>$190.40</td><td>$815.43</td></tr></tbody></table>
+              <button type="button" class="mac-project-link" data-action="projects" aria-expanded="false" aria-controls="demo-projects">Costs by project</button>
+              <div id="demo-projects" class="mac-projects" hidden>
+                <strong>Past 30 days · sample projects</strong>
+                <div><span>Design workspace</span><span>$96.50</span></div>
+                <div><span>Documentation</span><span>$74.20</span></div>
+              </div>
+            </div>
+          </section>
+          <div id="demo-settings" class="mac-settings" hidden>
+            <div data-settings-page="general">
+              <button type="button" data-action="arrange">Arrange tiles</button>
+              <button type="button" data-action="appearance">Appearance</button>
+              <button type="button" data-action="check-updates">Check for Updates…</button>
+              <button type="button" data-action="quit">Quit Sigmārium</button>
+            </div>
+            <div data-settings-page="appearance" hidden>
+              <button type="button" class="mac-settings-back" data-action="settings-back">‹ Appearance</button>
+              <div class="mac-themes" role="group" aria-label="Appearance">
+                <button type="button" data-app-theme="system" aria-pressed="true">System</button>
+                <button type="button" data-app-theme="light" aria-pressed="false">Light</button>
+                <button type="button" data-app-theme="dark" aria-pressed="false">Dark</button>
+                <button type="button" data-app-theme="custom" aria-pressed="false">Custom</button>
+              </div>
+              <div class="mac-tints" role="group" aria-label="Background tint" hidden>
+                <button type="button" data-tint="ocean" aria-label="Ocean" aria-pressed="true"></button>
+                <button type="button" data-tint="violet" aria-label="Violet" aria-pressed="false"></button>
+                <button type="button" data-tint="forest" aria-label="Forest" aria-pressed="false"></button>
+              </div>
+              <label class="mac-glass">Glass cards <output data-glass-value>55%</output>
+                <input type="range" min="0" max="100" value="55" data-glass aria-label="Glass cards">
+              </label>
+            </div>
+          </div>
+          <p class="mac-feedback" data-feedback hidden></p>
+        </div>
+      </div>
+    </div>
+    <span class="sr-only" role="status" id="demo-announcement"></span>
+  </dialog>
+
 </body>
 </html>

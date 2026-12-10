@@ -1,5 +1,7 @@
 # Sigmārium
 
+**0.1.0** — первый публичный релиз Sigmārium и начало новой истории версий.
+
 [English](../README.md) · [Сайт](https://artemhobotun.github.io/Sigmarium/) · [Релизы](https://github.com/artemhobotun/Sigmarium/releases)
 
 Панель лимитов **Codex, Claude и Antigravity** в строке меню macOS. Показывает остаток в процентах и время сброса доступных окон. Дополнительные аккаунты появляются, когда CodexBar возвращает отдельные измерения.

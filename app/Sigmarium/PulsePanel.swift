@@ -232,7 +232,8 @@ struct PulsePanel: View {
         let panelWidth: CGFloat = [380, 444, 650][columns - 1]
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 6) {
-                SigmariumMark().fill(.primary).frame(width: 24, height: 24).accessibilityHidden(true)
+                SigmariumMark().fill(.primary).frame(width: 21, height: 21)
+                    .frame(width: 24, height: 24).accessibilityHidden(true)
                 Text(SigmariumBrand.displayName).font(.system(size: 20, weight: .semibold, design: .rounded))
                 HealthDot(health: store.health, helpWidth: min(240, panelWidth - 180))
                 Spacer()

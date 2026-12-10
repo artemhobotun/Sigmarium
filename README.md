@@ -1,5 +1,7 @@
 # Sigmārium
 
+**0.1.0** is the first public release under the Sigmārium name.
+
 **See what’s left across Codex, Claude, and Antigravity in one macOS menu bar panel.**
 
 [Try the interactive demo](https://artemhobotun.github.io/Sigmarium/#demo) · [Install](#install-from-source) · [Releases](https://github.com/artemhobotun/Sigmarium/releases) · [Русский](docs/README.ru.md)
