@@ -1,0 +1,332 @@
+#!/usr/bin/python3 -I
+"""Normalize CodexBar quota measurements. Standard output omits account identities."""
+import argparse
+import hashlib
+import json
+import math
+import os
+import shutil
+import socket
+import stat
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().with_name("lib")))
+import codex_workspaces
+
+PROVIDERS = ("claude", "codex", "antigravity")
+HELPER = "/Applications/CodexBar.app/Contents/Helpers/CodexBarCLI"
+
+
+def command():
+    cli = shutil.which("codexbar")
+    if not cli and os.access(HELPER, os.X_OK):
+        cli = HELPER
+    return cli
+
+
+def capture(cli, *args):
+    desktop_only = args[0] == "usage" and "antigravity" in args and args[-2:] == ("--source", "cli")
+    env = dict(os.environ, ANTIGRAVITY_CLI_PATH="") if desktop_only else None
+    try:
+        result = subprocess.run([cli, *args, "--format", "json"],
+                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, timeout=12 if desktop_only else 25, env=env)
+        data = json.loads(result.stdout)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+    # CodexBar can return valid rows with a nonzero status when a sibling fails.
+    return [row for row in data if isinstance(row, dict)] if isinstance(data, list) else None
+
+
+def identity(row):
+    usage = row.get("usage")
+    usage = usage if isinstance(usage, dict) else {}
+    nested = usage.get("identity")
+    nested = nested if isinstance(nested, dict) else {}
+    email = usage.get("accountEmail") or nested.get("accountEmail")
+    # Some account labels are arbitrary aliases. Only use a mailbox-shaped label.
+    if row.get("provider") == "codex":
+        email = email or row.get("account")
+    if not isinstance(email, str) or email.count("@") != 1 or any(c.isspace() for c in email):
+        email = None
+    plan = usage.get("loginMethod") or nested.get("loginMethod")
+    if not isinstance(plan, str) or "@" in plan or plan.lower() in ("oauth", "cli", "api", "unknown"):
+        plan = None
+    return email, plan
+
+def date(value):
+    if isinstance(value, str):
+        try:
+            time = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            if time.tzinfo is not None:
+                return time.astimezone(timezone.utc).isoformat(timespec="seconds")
+        except ValueError:
+            pass
+    return None
+
+
+def number(value):
+    return type(value) in (int, float) and math.isfinite(value) and value >= 0
+
+def quota_window(kind, raw, known):
+    remaining = None
+    if isinstance(raw, dict):
+        used = raw.get("usedPercent")
+        if known and number(used) and used <= 100:
+            remaining = round(100 - used, 4)
+    raw = raw if isinstance(raw, dict) else {}
+    return {"kind": kind, "remainingPercent": remaining, "resetsAt": date(raw.get("resetsAt"))}
+
+
+def antigravity_windows(row, family):
+    usage = row.get("usage")
+    entries = usage.get("extraRateWindows") if isinstance(usage, dict) else None
+    if not isinstance(entries, list):
+        return []
+    entries = [entry for entry in entries if isinstance(entry, dict)]
+    windows = []
+    for suffix, kind in (("5h", "session"), ("weekly", "weekly")):
+        requested = f"antigravity-quota-summary-{family}-{suffix}"
+        matches = [entry for entry in entries if entry.get("id") == requested]
+        if len(matches) == 1:
+            entry = matches[0]
+            windows.append(quota_window(kind, entry.get("window"), entry.get("usageKnown", True) is True))
+        elif matches:
+            windows.append(quota_window(kind, None, False))
+    if family == "gemini" and not any(window["remainingPercent"] is not None for window in windows):
+        models = [entry for entry in entries
+                  if str(entry.get("id", "")).startswith("antigravity-compact-fallback-")
+                  and str(entry.get("title", "")).casefold().startswith("gemini ")
+                  and entry.get("usageKnown", True) is True]
+        if len(models) == 1:
+            model = quota_window("model", models[0].get("window"), True)
+            if model["remainingPercent"] is not None:
+                return [dict(model, modelTitle=models[0]["title"])]
+    return windows
+
+
+def quota_card(card, row, private=False):
+    usage = row.get("usage")
+    result = {k: card[k] for k in ("id", "provider", "label")}
+    email, plan = identity(row)
+    if private:
+        result.update(accountEmail=email, plan=plan, accountKey=account_key(row))
+    result.update(status="error", updatedAt=None, windows=[])
+    if row.get("issue"):
+        result["issue"] = row["issue"]
+    if card["provider"] == "claude" and isinstance(row.get("error"), dict):
+        message = str(row["error"].get("message", "")).casefold()
+        if any(hint in message for hint in ("re-grant", "credentials changed", "no claude session key")):
+            result["issue"] = "authorization"
+    if row.get("error") or not isinstance(usage, dict):
+        return result
+    result["updatedAt"] = date(usage.get("updatedAt"))
+    windows = result["windows"]
+    if "family" in card:
+        windows.extend(antigravity_windows(row, card["family"]))
+        if row.get("source") == "oauth" and not any(window["remainingPercent"] is not None for window in windows):
+            result["issue"] = "antigravity-quota-unavailable"
+    else:
+        if "primary" not in usage and "secondary" not in usage:
+            return result
+        for slot, default in (("primary", "session"), ("secondary", "weekly")):
+            raw = usage.get(slot)
+            if raw is None:
+                continue
+            minutes = raw.get("windowMinutes") if isinstance(raw, dict) else None
+            kind = default
+            if type(minutes) is int:
+                kind = {300: "session", 10080: "weekly", 43200: "30d"}.get(minutes, "other")
+            window = quota_window(kind, raw, True)
+            window["windowMinutes"] = minutes if type(minutes) is int and minutes > 0 else None
+            windows.append(window)
+    measured = sum(w["remainingPercent"] is not None for w in windows)
+    if measured:
+        result["status"] = "ok" if measured == len(windows) and result["updatedAt"] else "partial"
+    else:
+        result["status"] = "unavailable"
+    return result
+
+
+def account_key(row):
+    email, _ = identity(row)
+    label = email or row.get("account")
+    if not isinstance(label, str) or not label.strip():
+        return None
+    digest = hashlib.sha256(label.strip().casefold().encode()).hexdigest()
+    return "label-" + digest if row.get("provider") == "antigravity" and not email else digest
+
+
+def usable(row):
+    return isinstance(row.get("usage"), dict) and not row.get("error")
+
+
+def merge_rows(groups):
+    identified = {}
+    for group in groups:
+        for row in group:
+            key = account_key(row)
+            prior = identified.get(key)
+            desktop_quota = row.get("provider") == "antigravity" and row.get("source") == "app" and usable(row)
+            if desktop_quota and prior:
+                desktop_quota = (any(w["remainingPercent"] is not None for w in antigravity_windows(row, "gemini"))
+                                 and not any(w["remainingPercent"] is not None for w in antigravity_windows(prior, "gemini")))
+            if key is not None and (not prior or (not usable(prior) and usable(row)) or desktop_quota):
+                identified[key] = row
+
+    # Keep anonymous measurements from the first usable response. Another
+    # anonymous row from a different response could duplicate that account.
+    best = next((group for group in groups if any(usable(row) for row in group)), None)
+    if best is None:
+        best = next((group for group in groups if group), [])
+    anonymous = [row for row in best if account_key(row) is None]
+    return list(identified.values()) + anonymous
+
+
+def fetch(cli, provider):
+    args = ["usage", "--provider", provider, "--no-credits"]
+
+    def run(*flags):
+        return [row for row in (capture(cli, *args, *flags) or []) if row.get("provider") == provider]
+
+    selected = run("--all-accounts")
+    if provider == "antigravity":
+        current = run("--source", "cli")
+        if not any(usable(row) for row in selected + current):
+            current = run() or current
+        if not any(account_key(row) for row in selected) and current:
+            return merge_rows([current, selected])
+        return merge_rows([selected, current])
+    if any(usable(row) for row in selected):
+        return merge_rows([selected])
+    current = run()
+    if not any(usable(row) for row in selected + current) and provider in ("claude", "codex"):
+        source = "oauth" if provider == "claude" else "cli"
+        fallback = run("--source", source)
+        if any(usable(row) for row in fallback):
+            current = fallback
+    if not any(account_key(row) for row in selected) and current:
+        return merge_rows([current, selected])
+    return merge_rows([selected, current])
+
+
+def desktop_antigravity_rows(cli):
+    rows = capture(cli, "usage", "--provider", "antigravity", "--no-credits", "--source", "cli") or []
+    return [row for row in rows if row.get("provider") == "antigravity"
+            and row.get("source") == "app" and not row.get("error") and identity(row)[0]]
+
+
+def desktop_antigravity_key(cli):
+    keys = {account_key(row) for row in desktop_antigravity_rows(cli)} if cli else set()
+    return next(iter(keys)) if len(keys) == 1 else None
+
+
+def provider_cards(provider, rows, private=False):
+    cards = []
+    for n, row in enumerate(rows or [{"provider": provider}], 1):
+        if provider == "antigravity":
+            key = account_key(row)
+            suffix = ":" + (key or f"account-{n}") if key or len(rows) > 1 else ""
+            # Public diagnostics use neutral IDs, including for Antigravity.
+            if not private:
+                suffix = f":account-{n}" if len(rows) > 1 else ""
+            for family, label in (("gemini", "Gemini"), ("3p", "Claude/GPT")):
+                name = "antigravity-" + ("gemini" if family == "gemini" else "claude-gpt")
+                spec = {"id": name + suffix, "provider": provider, "label": label, "family": family}
+                card = quota_card(spec, row, private)
+                if family == "gemini" or any(w["remainingPercent"] is not None for w in card["windows"]):
+                    cards.append(card)
+        else:
+            name = f"{provider}-" + ("main" if n == 1 else str(n))
+            cards.append(quota_card({"id": name, "provider": provider, "label": name}, row, private))
+    return cards
+
+
+def workspace_cards(profiles, private):
+    cli = codex_workspaces.cli_path()
+    with ThreadPoolExecutor(max_workers=min(4, len(profiles))) as pool:
+        rows = pool.map(lambda profile: codex_workspaces.read_usage(cli, profile), profiles.values())
+        cards = []
+        for index, ((slot, profile), row) in enumerate(zip(profiles.items(), rows), 1):
+            public_slot = "codex-main" if index == 1 else f"codex-{index}"
+            card = quota_card({"id": slot if private else public_slot, "provider": "codex",
+                               "label": profile["label"] if private else public_slot}, row, private)
+            if private:
+                card["accountKey"] = codex_workspaces.binding_id(profile)
+                numbered = slot.removeprefix("codex-").removesuffix("-business")
+                if numbered.isdigit():
+                    card["layoutSlot"] = slot
+            cards.append(card)
+        if private:
+            for slot in profiles:
+                if slot.startswith("codex-") and slot[6:].isdigit() and slot + "-business" not in profiles:
+                    cards.append({"id": slot + "-business", "layoutSlot": slot + "-business",
+                                  "provider": "codex", "label": slot[6:] + " · Business",
+                                  "status": "unavailable", "windows": [], "issue": "workspace-unconfigured"})
+    return cards
+
+
+def snapshot(cli, private=False):
+    output = {"schemaVersion": 1, "generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+              "cards": []}
+    if not cli:
+        return dict(output, issue="no-codexbar")
+    rows = capture(cli, "config", "providers")
+    if rows is None:
+        return dict(output, issue="configuration")
+    enabled = {row.get("provider") for row in rows if row.get("enabled") is True
+               and isinstance(row.get("provider"), str)}
+    try:
+        profiles = codex_workspaces.profiles()
+    except (ValueError, OSError):
+        profiles = {}
+        output["issue"] = "workspace-config"
+    if profiles:
+        enabled.add("codex")
+    providers = [provider for provider in PROVIDERS if provider in enabled]
+    if not providers:
+        return dict(output, issue="no-providers")
+    def cards_for(provider):
+        if provider == "codex" and profiles:
+            return workspace_cards(profiles, private)
+        return provider_cards(provider, fetch(cli, provider), private)
+
+    with ThreadPoolExecutor(max_workers=len(providers)) as pool:
+        for cards in pool.map(cards_for, providers):
+            output["cards"].extend(cards)
+    return output
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cost", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--antigravity-desktop", action="store_true", help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    private = stat.S_ISSOCK(os.fstat(0).st_mode)
+    if args.antigravity_desktop and not private:
+        return
+    if args.cost:
+        if not private:
+            return
+        import usage_costs
+        costs, projects = usage_costs.pulse_costs()
+        data = {"schemaVersion": 1, "generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "costs": costs, "projects": projects}
+    else:
+        cli = command()
+        data = desktop_antigravity_key(cli) if args.antigravity_desktop else snapshot(cli, private)
+    result = json.dumps(data, ensure_ascii=False)
+    if private:
+        with socket.socket(fileno=os.dup(0)) as output:
+            output.sendall(result.encode("utf-8"))
+    else:
+        print(result)
+
+
+if __name__ == "__main__":
+    main()

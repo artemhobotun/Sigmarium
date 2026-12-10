@@ -1,0 +1,143 @@
+#!/usr/bin/python3
+"""Build and install a specific public Sigmarium release."""
+import ctypes
+import fcntl
+import os
+from pathlib import Path
+import plistlib
+import re
+import shutil
+import subprocess
+import sys
+import time
+import uuid
+
+REPOSITORY = "https://github.com/artemhobotun/Sigmarium.git"
+ARCHIVE = "https://codeload.github.com/artemhobotun/Sigmarium/tar.gz/"
+BUNDLE_ID = "com.github.artemhobotun.ai-pulse"
+VERSION = re.compile(r"[0-9]+(?:\.[0-9]+){2,3}\Z")
+SHA = re.compile(r"[0-9a-f]{40}\Z")
+
+
+def run(*args, **options):
+    return subprocess.run(args, check=True, **options)
+
+
+def bundle_version(bundle):
+    with (bundle / "Contents/Info.plist").open("rb") as handle:
+        info = plistlib.load(handle)
+    if info.get("CFBundleIdentifier") != BUNDLE_ID:
+        raise ValueError("Bundle identifier does not match public Sigmarium")
+    return info.get("CFBundleShortVersionString")
+
+
+def source_version(source):
+    with (source / "app/Sigmarium/Info.plist").open("rb") as handle:
+        return plistlib.load(handle).get("CFBundleShortVersionString")
+
+
+def prepare(tag, commit, stage):
+    if not tag.startswith("v") or not VERSION.fullmatch(tag[1:]) or not SHA.fullmatch(commit):
+        raise ValueError("Invalid release version or commit")
+    source = stage / "source"
+    git = ("/usr/bin/git", "-c", "core.hooksPath=/dev/null", "-c", "advice.detachedHead=false")
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_NOSYSTEM="1")
+    try:
+        run(*git, "clone", "--quiet", "--depth", "1", "--branch", tag,
+            "--single-branch", REPOSITORY, str(source), env=env, timeout=75)
+        head = run(*git, "-C", str(source), "rev-parse", "HEAD",
+                   capture_output=True, text=True, env=env, timeout=10).stdout.strip()
+        if head != commit:
+            raise ValueError("Tag no longer matches the selected commit")
+        print("Source: Git checkout", flush=True)
+    except (OSError, subprocess.SubprocessError, ValueError) as error:
+        print(f"Git checkout unavailable: {error}. Trying GitHub source archive.", flush=True)
+        source = stage / "archive-source"
+        source.mkdir()
+        archive = stage / "source.tar.gz"
+        run("/usr/bin/curl", "--fail", "--silent", "--show-error", "--location", "--proto", "=https",
+            "--connect-timeout", "12", "--max-time", "75", "--output", str(archive), ARCHIVE + commit)
+        run("/usr/bin/tar", "-xzf", str(archive), "-C", str(source), "--strip-components", "1")
+        print("Source: GitHub archive", flush=True)
+
+    candidate = stage / "New Sigmarium.app"
+    if source_version(source) != tag[1:]:
+        raise ValueError("Release tag does not match the source version")
+    # Apple's Python launcher injects SDKROOT even if the app never set it.
+    # The release's build script chooses the SDK and handles its own fallback.
+    build_env = {key: value for key, value in os.environ.items() if key != "SDKROOT"}
+    run("/bin/bash", str(source / "bin/build"), str(candidate), env=build_env)
+    run("/usr/bin/codesign", "--verify", "--strict", str(candidate))
+    if bundle_version(candidate) != tag[1:]:
+        raise ValueError("Built app version does not match the release")
+
+
+def swap_bundles(app, candidate):
+    # Darwin renamex_np with RENAME_SWAP keeps both bundles in place if the exchange fails.
+    rename = ctypes.CDLL(None, use_errno=True).renamex_np
+    rename.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint]
+    if rename(os.fsencode(app), os.fsencode(candidate), 2) != 0:
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error))
+
+
+def wait_for_exit(pid):
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline:
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return
+        time.sleep(0.2)
+    raise TimeoutError("The previous Sigmarium instance is still running")
+
+
+def install(app, stage, pid, old_version, new_version):
+    candidate = stage / "New Sigmarium.app"
+    backup_root = Path.home() / "Library/Application Support/Sigmarium/Backups"
+    backup_root.mkdir(parents=True, exist_ok=True)
+    with (backup_root / ".update.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        wait_for_exit(pid)
+        if (app.is_symlink() or candidate.is_symlink()
+                or bundle_version(app) != old_version or bundle_version(candidate) != new_version):
+            raise ValueError("Installed or staged app changed during the update")
+        run("/usr/bin/codesign", "--verify", "--strict", str(candidate))
+        swap_bundles(app, candidate)
+        try:
+            run("/usr/bin/open", str(app))
+        except (OSError, subprocess.SubprocessError):
+            swap_bundles(app, candidate)
+            raise
+        backup_dir = backup_root / f"{old_version}-{uuid.uuid4()}"
+        backup_dir.mkdir()
+        shutil.move(str(candidate), str(backup_dir / "Sigmarium.app"))
+        print(f"Previous version saved in {backup_dir}", flush=True)
+        shutil.rmtree(stage)
+
+
+def main():
+    action, *args = sys.argv[1:]
+    if action == "prepare":
+        tag, commit, stage = args
+        prepare(tag, commit, Path(stage))
+    elif action == "install":
+        app, stage, pid, old_version, new_version = args
+        try:
+            install(Path(app), Path(stage), int(pid), old_version, new_version)
+        except Exception as error:
+            print(f"Update could not finish: {error}. Staged files are in {stage}.", flush=True)
+            notice = Path.home() / "Library/Application Support/Sigmarium/update-failed"
+            try:
+                notice.parent.mkdir(parents=True, exist_ok=True)
+                notice.touch()
+            except OSError as notice_error:
+                print(notice_error, flush=True)
+            subprocess.run(["/usr/bin/open", app], check=False)
+            raise
+    else:
+        raise ValueError("Unknown update action")
+
+
+if __name__ == "__main__":
+    main()

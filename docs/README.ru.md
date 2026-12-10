@@ -1,0 +1,74 @@
+# Sigmārium
+
+[English](../README.md) · [Сайт](https://artemhobotun.github.io/Sigmarium/) · [Релизы](https://github.com/artemhobotun/Sigmarium/releases)
+
+Панель лимитов **Codex, Claude и Antigravity** в строке меню macOS. Показывает остаток в процентах и время сброса доступных окон. Дополнительные аккаунты появляются, когда CodexBar возвращает отдельные измерения.
+
+![Панель Sigmarium с демонстрационными квотами](demo.png)
+
+## Установка через ИИ
+
+Скинь своему ИИ ссылку на репозиторий и отправь это сообщение.
+
+> Установи Sigmarium с https://github.com/artemhobotun/Sigmarium по AGENTS.md. Поставь CodexBar, если его нет, открой окна входа для нужных сервисов и проверь, что появились лимиты. Позови меня, когда нужно выбрать аккаунт или подтвердить установку.
+
+ИИ нужен доступ к Терминалу на твоём Mac. Вход в сервисы подтверждаешь сам в их официальных интерфейсах.
+
+## Установка вручную
+
+Нужны macOS 14 или новее, Xcode Command Line Tools и CodexBar. Установщик ставит CodexBar через Homebrew, если его ещё нет. [Варианты установки CodexBar](https://github.com/steipete/CodexBar#install)
+
+~~~sh
+git clone https://github.com/artemhobotun/Sigmarium.git
+cd Sigmarium
+./bin/install
+~~~
+
+Нажми значок **Σ** в верхней строке меню. Повторный клик по нему или клик снаружи закрывает панель.
+
+В меню Sigmarium выбери **«Проверить обновления…»**, затем установи найденную версию. Приложение соберёт стабильный релиз с GitHub на твоём Mac и сохранит резервную копию. Чтобы перенести прежнюю установку в `Sigmarium.app`, закрой установленное приложение и запусти `./bin/install --update` из этого репозитория. Установщик сохранит прежний пакет и настройки.
+
+## Подключение аккаунтов
+
+В **CodexBar → Settings → Providers** включи нужные сервисы.
+
+- **Codex.** Войди через официальный Codex CLI командой `codex login` или выбери поддерживаемый источник в CodexBar. [Источники Codex](https://github.com/steipete/CodexBar/blob/main/docs/codex.md)
+- **Claude.** Войди в Claude Code или выбери другой поддерживаемый источник. [Источники Claude](https://github.com/steipete/CodexBar/blob/main/docs/claude.md)
+- **Antigravity.** Войди в Google через приложение Antigravity или запусти `agy` из [Antigravity CLI](https://antigravity.google/product/antigravity-cli) и войди там. Проверь, появилась ли квота в CodexBar. [Источники Antigravity](https://github.com/steipete/CodexBar/blob/main/docs/antigravity.md)
+
+После входа нажми «Обновить» в Sigmarium. Команда `./bin/check` проверит квоты из Терминала. Список аргументов позволяет выбрать сервисы, например `./bin/check codex claude`.
+
+### Личная и бизнес-области Codex
+
+Для одной почты с двумя рабочими областями создай отдельные профили официального Codex CLI. При первом входе выбери Personal, при втором выбери Business.
+
+~~~sh
+install -d -m 700 ~/.codex-personal ~/.codex-business
+env CODEX_HOME="$HOME/.codex-personal" codex -c 'cli_auth_credentials_store="file"' login
+env CODEX_HOME="$HOME/.codex-business" codex -c 'cli_auth_credentials_store="file"' login
+./bin/codex-workspace codex-personal-main --home ~/.codex-personal --kind personal --label 'Личный'
+./bin/codex-workspace codex-business-main --home ~/.codex-business --kind business --label Business
+./bin/check codex
+~~~
+
+После первой регистрации в разделе Codex отображаются зарегистрированные профили. Добавь каждый Codex-аккаунт, который хочешь видеть. Для второго участника той же области Business при регистрации добавь `--same-workspace-as codex-business-main`. Квоты Claude и Antigravity продолжает читать CodexBar.
+
+## Настройка плиток
+
+Нажми «Упорядочить» или удерживай плитку. Выбери один, два или три столбца и перетащи плитки. Нажми на значок, чтобы выбрать цвет родной иконки. В разделе «Другие символы» можно выбрать другой символ или файл с Мака. Кнопка «Готово» сохраняет раскладку на этом Mac. Команда «Сбросить порядок плиток» возвращает исходный порядок и сохраняет выбранные значки.
+
+В режиме раскладки открой настройки через шестерёнку. Покачивание плиток можно включить, выключить или настроить «Как в macOS».
+
+Sigmarium берёт родные значки из установленных приложений. Если приложения нет, показывает встроенный символ.
+
+Если источник возвращает идентификатор аккаунта, настройки следуют за аккаунтом. Для анонимных подключений они привязаны к позиции этого подключения у провайдера.
+
+## Данные и помощь
+
+Sigmarium читает квоты через локальный CodexBar CLI, а для зарегистрированных рабочих областей Codex использует официальный Codex CLI. Почта аккаунта может отображаться в подсказке при наведении. Кэш квот и диагностика не содержат адресов аккаунтов.
+
+Звёздочка у Antigravity отмечает вход в приложение на этом Mac. После выхода квоты других подключений остаются видны, если CodexBar получает их отдельно.
+
+Цветная точка показывает состояние лимитов. Кнопка рядом со временем последнего замера обновляет квоты.
+
+[Сообщить об ошибке](https://github.com/artemhobotun/Sigmarium/issues/new/choose) · [Безопасность](../.github/SECURITY.md) · [Лицензия MIT](../LICENSE)

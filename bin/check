@@ -1,0 +1,47 @@
+#!/usr/bin/python3 -I
+"""Report which requested providers returned a quota, without printing account identities."""
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("providers", nargs="*", help="claude, codex, antigravity")
+    args = parser.parse_args()
+    if set(args.providers) - {"claude", "codex", "antigravity"}:
+        parser.error("supported providers: claude, codex, antigravity")
+    env = dict(os.environ)
+    env["PATH"] = env.get("PATH", "") + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+    executable = Path(__file__).resolve().with_name("sigmarium-data")
+    result = subprocess.run([executable], env=env, stdin=subprocess.DEVNULL,
+                            check=True, stdout=subprocess.PIPE)
+    data = json.loads(result.stdout)
+    if data.get("issue"):
+        print({
+            "no-codexbar": "CodexBar CLI missing. Run bin/install.",
+            "configuration": "CodexBar provider settings are unavailable.",
+            "no-providers": "Enable a supported provider in CodexBar → Settings → Providers.",
+            "workspace-config": "Check the local Codex workspace configuration.",
+        }.get(data["issue"], "Quota source unavailable."))
+        return 1
+    cards = data["cards"]
+    wanted = args.providers or list(dict.fromkeys(card["provider"] for card in cards))
+    measured = set()
+    for provider in wanted:
+        matches = [card for card in cards if card["provider"] == provider and any(
+            window["remainingPercent"] is not None for window in card["windows"]
+        )]
+        if matches:
+            measured.add(provider)
+            print(f"OK {provider}: {len(matches)} quota card(s)")
+        else:
+            print(f"WAIT {provider}: quota unavailable. Check sign-in and provider settings in CodexBar.")
+    return 0 if wanted and len(measured) == len(set(wanted)) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

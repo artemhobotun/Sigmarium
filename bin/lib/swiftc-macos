@@ -1,0 +1,51 @@
+#!/bin/bash
+set -euo pipefail
+
+target_arch=$(/usr/bin/uname -m)
+xcrun=(/usr/bin/xcrun)
+if [[ "$target_arch" == x86_64 && "$(/usr/sbin/sysctl -n hw.optional.arm64 2>/dev/null || true)" == 1 ]]; then
+    # A test runner under Rosetta still needs the native Command Line Tools.
+    target_arch=arm64
+    xcrun=(/usr/bin/arch -arm64 /usr/bin/xcrun)
+fi
+
+compile() {
+    "${xcrun[@]}" swiftc -target "$target_arch-apple-macosx14.0" -parse-as-library "$@"
+}
+
+build_log=$(/usr/bin/mktemp)
+trap 'rm -f -- "$build_log"' EXIT
+if compile "$@" 2>"$build_log"; then
+    cat "$build_log" >&2
+    exit 0
+else
+    result=$?
+fi
+
+if ! grep -q 'plugin for module.*SwiftUIMacros.*not found' "$build_log"; then
+    cat "$build_log" >&2
+    exit "$result"
+fi
+
+sdk=$(/usr/bin/env -u SDKROOT "${xcrun[@]}" --sdk macosx --show-sdk-path 2>/dev/null || true)
+# Launchers such as Apple's python3 can inject the default SDK into the environment.
+if [[ -n "${SDKROOT:-}" && ! "$SDKROOT" -ef "$sdk" ]]; then
+    cat "$build_log" >&2
+    exit "$result"
+fi
+compatible_sdk=
+if [[ -n "$sdk" ]]; then
+    shopt -s nullglob
+    candidates=("${sdk%/*}"/MacOSX26*.sdk)
+    if (( ${#candidates[@]} )); then
+        compatible_sdk=$(printf '%s\n' "${candidates[@]}" | /usr/bin/sort -V | /usr/bin/tail -n 1)
+    fi
+fi
+if [[ ! -d "$compatible_sdk" ]]; then
+    cat "$build_log" >&2
+    echo 'The selected macOS SDK needs a SwiftUI plugin. Use full Xcode or set SDKROOT to an installed compatible macOS SDK.' >&2
+    exit "$result"
+fi
+
+echo "Retrying with $compatible_sdk because the selected SDK is missing a SwiftUI plugin." >&2
+compile -sdk "$compatible_sdk" "$@"

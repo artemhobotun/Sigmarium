@@ -1,0 +1,75 @@
+#!/usr/bin/python3 -I
+"""Register an already signed-in Codex CLI profile for Sigmarium."""
+
+import argparse
+import fcntl
+import json
+import os
+from pathlib import Path
+import sys
+from tempfile import NamedTemporaryFile
+
+sys.path.insert(0, str(Path(__file__).resolve().with_name("lib")))
+import codex_workspaces as ws
+
+
+def bind(args):
+    home = Path(args.home).expanduser().resolve()
+    if home == Path.home() / ".codex":
+        raise ValueError("use a dedicated Codex CLI profile directory")
+    identity = ws.auth_identity(home)
+    if not identity:
+        raise ValueError("no verified ChatGPT sign-in in this directory")
+    profile = dict(home=str(home), kind=args.kind, label=args.label or args.account,
+                   **{key: identity[key] for key in ws.IDENTITY_FIELDS})
+    if not ws.matches(profile, identity):
+        raise ValueError(f"signed-in plan is {identity['plan']}, expected {args.kind}")
+
+    path = ws.settings_path()
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with path.with_suffix(".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        profiles = ws.profiles()
+        group = profiles.get(args.same_workspace_as)
+        if args.same_workspace_as and (not group or group["workspaceID"] != profile["workspaceID"]):
+            raise ValueError("this sign-in belongs to a different workspace")
+        old = profiles.get(args.account)
+        if old and not ws.matches(old, identity):
+            raise ValueError("this name is already bound to a different user or workspace")
+        for name, existing in profiles.items():
+            if name == args.account:
+                continue
+            if existing["home"] == profile["home"] or ws.matches(existing, identity):
+                raise ValueError(f"this sign-in is already bound to {name}")
+        profiles[args.account] = profile
+        with NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as output:
+            temporary = Path(output.name)
+            try:
+                json.dump(profiles, output, indent=2, ensure_ascii=False)
+                output.write("\n")
+                output.flush()
+                os.replace(temporary, path)
+            finally:
+                temporary.unlink(missing_ok=True)
+    print(f"{args.account}: registered {args.kind} profile")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("account")
+    parser.add_argument("--home", required=True)
+    parser.add_argument("--kind", choices=("personal", "business"), required=True)
+    parser.add_argument("--label")
+    parser.add_argument("--same-workspace-as")
+    args = parser.parse_args()
+    if (not ws.eligible_id(args.account, args.kind)
+            or (args.label is not None and not args.label.strip())):
+        parser.error("use codex-personal-N or codex-business-N matching the profile type")
+    try:
+        bind(args)
+    except (ValueError, OSError) as error:
+        parser.exit(2, f"codex-workspace: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

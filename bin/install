@@ -1,0 +1,82 @@
+#!/bin/bash
+set -euo pipefail
+
+if [[ $# -gt 1 || ($# -eq 1 && "$1" != --update) ]]; then
+    echo 'Usage: bin/install [--update]' >&2
+    exit 2
+fi
+update=${1:-}
+if [[ "$(uname -s)" != Darwin ]] || [[ "$(/usr/bin/sw_vers -productVersion | cut -d. -f1)" -lt 14 ]]; then
+    echo 'Sigmarium requires macOS 14 or newer.' >&2
+    exit 2
+fi
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+target="$HOME/Applications/Sigmarium.app"
+bundle_id=com.github.artemhobotun.ai-pulse
+legacy="$HOME/Applications/AI Pulse.app"
+installed="$target"
+if [[ ! -e "$target" && ! -L "$target" && -d "$legacy" ]]; then
+    legacy_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$legacy/Contents/Info.plist" 2>/dev/null || true)
+    if [[ "$legacy_id" == "$bundle_id" ]]; then
+        installed="$legacy"
+        update=--update
+    fi
+fi
+
+if [[ -e "$installed" || -L "$installed" ]]; then
+    info="$installed/Contents/Info.plist"
+    id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$info" 2>/dev/null || true)
+    if [[ "$id" != "$bundle_id" ]]; then
+        echo "A different app already occupies $installed." >&2
+        exit 2
+    fi
+    /usr/bin/codesign --verify --strict "$installed"
+    if [[ -n "$update" ]]; then
+        if [[ -L "$installed" ]]; then
+            echo "The installed app is a symbolic link. Update the app at its original location." >&2
+            exit 2
+        fi
+        executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$info")
+        if /bin/ps -axww -o comm= | /usr/bin/grep -Fx "$installed/Contents/MacOS/$executable" >/dev/null; then
+            echo 'Quit the installed app from its menu, then rerun bin/install --update.' >&2
+            exit 2
+        fi
+    fi
+fi
+
+if [[ ! -e "$installed" || -n "$update" ]]; then
+    if ! /usr/bin/xcode-select -p >/dev/null 2>&1; then
+        echo 'Install Xcode Command Line Tools with xcode-select --install, then rerun bin/install.' >&2
+        exit 2
+    fi
+fi
+
+if ! command -v codexbar >/dev/null && [[ ! -x /Applications/CodexBar.app/Contents/Helpers/CodexBarCLI ]]; then
+    if ! command -v brew >/dev/null; then
+        echo 'Install Homebrew from https://brew.sh or install CodexBar from its official GitHub Releases.' >&2
+        exit 2
+    fi
+    brew install --cask codexbar
+fi
+
+if [[ ! -e "$installed" ]]; then
+    mkdir -p "$HOME/Applications"
+    "$root/bin/build" "$target"
+elif [[ -n "$update" ]]; then
+    backup_root="$HOME/Library/Application Support/Sigmarium/Backups"
+    mkdir -p "$backup_root"
+    backup_dir=$(/usr/bin/mktemp -d "$backup_root/update.XXXXXX")
+    "$root/bin/build" "$backup_dir/New Sigmarium.app"
+    backup="$backup_dir/${installed##*/}"
+    /bin/mv "$installed" "$backup"
+    if ! /bin/mv "$backup_dir/New Sigmarium.app" "$target"; then
+        /bin/mv "$backup" "$installed" || echo "Restore the previous app from $backup_dir." >&2
+        exit 1
+    fi
+    echo "Previous version saved in $backup_dir."
+fi
+/usr/bin/open "$target"
+echo "Sigmarium is installed at $target. Open the Σ icon in the macOS menu bar."
+echo 'Verify measurements with bin/check after signing in to the providers you use.'

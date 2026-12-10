@@ -1,0 +1,11 @@
+# Sigmarium
+
+> Sigmarium is a macOS menu bar app that shows remaining Codex, Claude, and Antigravity quota and reset times using the local CodexBar CLI.
+
+The macOS app requires macOS 14 or newer and builds locally. Use AGENTS.md for installation with a terminal-capable assistant. Users complete provider sign-in themselves.
+
+- [Product and requirements](https://artemhobotun.github.io/Sigmarium/)
+- [Installation instructions for agents](https://github.com/artemhobotun/Sigmarium/blob/main/AGENTS.md)
+- [Installation and provider setup](https://github.com/artemhobotun/Sigmarium#connect-your-accounts)
+- [Русская инструкция](https://github.com/artemhobotun/Sigmarium/blob/main/docs/README.ru.md)
+- [Releases](https://github.com/artemhobotun/Sigmarium/releases)
