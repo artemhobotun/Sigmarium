@@ -1,26 +1,26 @@
-# Sigmārium
+<h1 align="center">Sigmārium</h1>
 
-**0.1.0** is the first public release under the Sigmārium name.
+<p align="center">
+  <a href="https://artemhobotun.github.io/Sigmarium/#demo">
+    <img src="docs/assets/social-preview.png" width="960" alt="Sigmārium, with a close-up of the native macOS quota panel">
+  </a>
+</p>
 
-**See what’s left across Codex, Claude, and Antigravity in one macOS menu bar panel.**
+<p align="center">Codex, Claude and Antigravity quotas in your Mac menu bar.</p>
 
-[Try the interactive demo](https://artemhobotun.github.io/Sigmarium/#demo) · [Install](#install-from-source) · [Releases](https://github.com/artemhobotun/Sigmarium/releases) · [Русский](docs/README.ru.md)
+<p align="center">
+  <a href="https://artemhobotun.github.io/Sigmarium/"><strong>Open Website</strong></a> ·
+  <a href="https://artemhobotun.github.io/Sigmarium/#demo"><strong>Open Demo</strong></a> ·
+  <a href="#install-from-source"><strong>Install</strong></a> ·
+  <a href="https://github.com/artemhobotun/Sigmarium/releases/latest"><strong>Releases</strong></a>
+</p>
 
-[![macOS build](https://github.com/artemhobotun/Sigmarium/actions/workflows/ci.yml/badge.svg)](https://github.com/artemhobotun/Sigmarium/actions/workflows/ci.yml) · macOS 14+ · [MIT](LICENSE)
-
-[![Sigmārium landing page with the interactive quota panel](docs/assets/social-preview.png)](https://artemhobotun.github.io/Sigmarium/)
-
-- Compare remaining quota and reset times across accounts, including separate Codex Personal and Business workspaces.
-- Arrange cards in one, two, or three columns, group accounts into stacks, and adjust the theme, tint, icons, and glass.
-- Inspect account and project usage over time with local estimates based on API rates.
-
-## Install with an AI assistant
-
-Give an assistant with Terminal access on your Mac the repository link and this prompt:
-
-> Install Sigmarium from https://github.com/artemhobotun/Sigmarium by following AGENTS.md. Set up CodexBar if needed, open the sign-in screens for the providers I choose, and verify that my usage limits appear. Ask me to take over when sign-in or an installation confirmation is required.
-
-The assistant can install, build, and check the app. You choose your accounts and confirm sign-in in the provider's official interface.
+<p align="center">
+  <a href="https://github.com/steipete/CodexBar"><img alt="Powered by CodexBar" src="https://img.shields.io/badge/Powered%20by-CodexBar-34664f?style=flat-square"></a>
+  <a href="#install-from-source"><img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-303639?style=flat-square"></a>
+  <a href="https://github.com/artemhobotun/Sigmarium/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/artemhobotun/Sigmarium?style=flat-square&amp;label=Release&amp;color=34664f"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/License-MIT-303639?style=flat-square"></a>
+</p>
 
 ## Install from source
 
@@ -32,20 +32,23 @@ cd Sigmarium
 ./bin/install
 ~~~
 
-Select the **Σ** icon in your menu bar. Select it again or click outside the panel to close it.
+Select **Σ** in the menu bar to open Sigmārium.
 
 For a new version, open the Sigmarium menu and select **Check for Updates**, then **Install and Restart** when an update is available. Sigmarium builds the stable GitHub release on your Mac and keeps a backup of the previous build. To migrate an older installation to `Sigmarium.app`, quit the installed app and run `./bin/install --update` from this repository. The installer saves the old bundle and retains your preferences.
 
 <details>
-<summary>Быстрая установка на русском</summary>
+<summary>Install with an assistant</summary>
 
-Передай своему ИИ ссылку на этот репозиторий и инструкцию «Установи Sigmarium по AGENTS.md. Поставь CodexBar, открой нужные окна входа и проверь лимиты». Нужен Mac с macOS 14 или новее. Аккаунты выбираешь и подтверждаешь сам.
+Give an assistant with Terminal access on your Mac this prompt.
 
-[Полная инструкция на русском](docs/README.ru.md)
+> Install Sigmarium from https://github.com/artemhobotun/Sigmarium by following AGENTS.md. Set up CodexBar if needed, open the sign-in screens for the providers I choose, and verify that my usage limits appear. Ask me to take over when sign-in or an installation confirmation is required.
+
+The assistant can install, build, and check the app. You choose your accounts and confirm sign-in in the provider's official interface.
 
 </details>
 
-## Connect your accounts
+<details>
+<summary>Connect and configure accounts</summary>
 
 Open **CodexBar → Settings → Providers**. Enable the services you use and select a signed-in source for each one.
 
@@ -72,7 +75,10 @@ env CODEX_HOME="$HOME/.codex-business" codex -c 'cli_auth_credentials_store="fil
 
 After you register a profile, the Codex section displays the registered profiles. Register each Codex account you want to keep visible. For a second member of the same Business workspace, sign in to that workspace in another profile and add `--same-workspace-as codex-business-main` when registering it. Claude and Antigravity still use CodexBar.
 
-## Arrange your tiles
+</details>
+
+<details>
+<summary>Customize your panel</summary>
 
 Select **Arrange** or press and hold a tile. Choose one, two, or three columns, then drag the tiles into place. Click a tile's icon to preview the service icon in different colors. Expand **Other symbols** to pick another symbol or use an image from your Mac. **Done** saves your layout on this Mac. Select **Reset order** to restore the default order while keeping your icons.
 
@@ -82,7 +88,10 @@ Sigmarium uses icons from the installed apps when available and provides built-i
 
 Sigmarium matches these preferences to each account when the quota source identifies it, and to its provider slot otherwise.
 
-## How it works
+</details>
+
+<details>
+<summary>Local data and cost estimates</summary>
 
 Sigmarium reads quota measurements from the local CodexBar CLI and, for registered Codex workspaces, from the official Codex CLI. It converts used percentages into remaining percentages and shows the reset times provided by each service. When data is unavailable or stale, the panel marks that state. For Antigravity, additional model families appear when CodexBar returns measured limits for them. A star identifies the account currently signed in to Antigravity on this Mac. Other accounts can still display quotas through CodexBar.
 
@@ -94,11 +103,16 @@ API costs are local estimates based on available conversation usage logs and the
 
 The indicator reports whether your displayed quotas are current. The refresh button sits beside the time of the latest measurement.
 
-## Development and support
+</details>
+
+<details>
+<summary>Development and support</summary>
 
 - Run the tests with `python3 -m unittest discover -s app/tests`.
 - Build a separate app with `./bin/build "/path/to/Sigmarium.app"`.
 - Read [Contributing](.github/CONTRIBUTING.md) or [open an issue](https://github.com/artemhobotun/Sigmarium/issues/new/choose) for help.
 - Send security reports through [GitHub's private reporting form](https://github.com/artemhobotun/Sigmarium/security/advisories/new). See the [security policy](.github/SECURITY.md).
 
-Sigmarium is available under the [MIT License](LICENSE). CodexBar is a separately installed dependency with its own [MIT license](https://github.com/steipete/CodexBar/blob/main/LICENSE).
+</details>
+
+[Русская инструкция](docs/README.ru.md) · [Contributing](.github/CONTRIBUTING.md) · [MIT License](LICENSE)

@@ -6,14 +6,16 @@ const announce = demo.querySelector("#demo-announcement");
 const settings = demo.querySelector("#demo-settings");
 const arrange = demo.querySelector("#demo-arrange");
 const stackPicker = demo.querySelector("#demo-stack-picker");
+const projectWindow = demo.querySelector("#demo-projects");
+const scenarios = document.querySelector("#features");
 const feedback = demo.querySelector("[data-feedback]");
 const themeButton = document.querySelector("[data-site-theme]");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 const profiles = {
   claude: { provider: "Claude", detail: "Main", icon: "claude", windows: [["Session", 91, "3h 30m"], ["Week", 4, "2d 4h"]] },
-  claude2: { provider: "Claude", detail: "2", icon: "claude", windows: [["Session", 87, "7:30 PM"], ["Week", 71, "5d"]] },
-  gemini: { provider: "Antigravity", detail: "1", icon: "antigravity", windows: [["Gemini · Week", 44, "5d 20h"]] },
+  claude2: { provider: "Claude", detail: "2", note: "Stale data", icon: "claude", windows: [["Session", 87, "7:30 PM"], ["Week", 71, "5d"]] },
+  gemini: { provider: "Antigravity", detail: "", icon: "antigravity", windows: [["Gemini · Week", 44, "5d 20h"]] },
   codex: { provider: "Codex", detail: "Main", icon: "codex", windows: [["Session", 100, "5h"], ["Week", 0, "2d 22h"]] },
   codex2: { provider: "Codex", detail: "2", icon: "codex", windows: [["Week", 67, "4d 2h"]] },
   codex3: { provider: "Codex", detail: "3 · Personal", icon: "codex", windows: [["Session", 75, "4h"], ["Week", 61, "4d 2h"]] },
@@ -31,14 +33,18 @@ function initialTiles() {
 }
 
 let tiles = initialTiles();
-let columns = 3;
+let columns = matchMedia("(max-width: 520px)").matches ? 2 : 3;
+popover.dataset.columns = String(columns);
+setPressed("button[data-columns]", String(columns), "columns");
 let columnTimer;
 let editing = false;
 let refreshCount = 0;
 let appTheme = "system";
 let tint = "ocean";
 let siteTheme = "dark";
-const customIcons = new Set();
+const customIcons = new Map();
+let pointerDrag;
+let tileIconPicker;
 
 function setPressed(selector, value, property) {
   for (const button of demo.querySelectorAll(selector)) {
@@ -49,6 +55,7 @@ function setPressed(selector, value, property) {
 function applyAppTheme() {
   desktop.dataset.theme = appTheme === "system" ? siteTheme : appTheme;
   desktop.dataset.tint = appTheme === "custom" ? tint : "";
+  desktop.style.setProperty("--slider-color", appTheme === "custom" ? "var(--tint-color)" : "var(--mac-muted)");
   demo.querySelector(".mac-tints").hidden = appTheme !== "custom";
   setPressed("[data-app-theme]", appTheme, "appTheme");
 }
@@ -71,6 +78,11 @@ themeButton.addEventListener("click", () => {
 
 function showPanel(visible) {
   popover.hidden = !visible;
+  if (!visible) {
+    showDisclosure("projects", false);
+    if (editing) setEditing(false);
+    else showSettings();
+  }
   demo.querySelector('[data-action="panel"]').setAttribute("aria-expanded", String(visible));
 }
 
@@ -104,17 +116,23 @@ function sampleResetTime(duration) {
 }
 
 function renderCards() {
+  tileIconPicker = undefined;
   grid.innerHTML = tiles.map((tile, index) => {
     const key = tile.members[tile.selected];
     if (!key) return columns === 3 ? '<div aria-hidden="true"></div>' : "";
     const profile = profiles[key];
-    const icon = customIcons.has(key)
+    const style = customIcons.get(key) || "original";
+    const icon = style === "sigma"
       ? '<span class="mac-card-mark brand-mark" aria-hidden="true"></span>'
-      : '<img src="assets/logo-' + profile.icon + '.png" alt="">';
+      : '<img class="icon-' + style + '" src="assets/logo-' + profile.icon + '.png" alt="">';
+    const cardIcon = editing
+      ? '<button type="button" class="mac-control mac-icon-edit" data-action="icon" aria-label="Change ' +
+        profile.provider + ' icon" aria-expanded="false">' + icon + '</button>'
+      : icon;
     const windows = profile.windows.map(([label, remaining, reset], windowIndex) => {
       const level = remaining < 20 ? "low" : remaining < 50 ? "mid" : "high";
       return '<div class="mac-window"><span>' + label + '</span><div class="mac-ring" data-level="' + level +
-        '" style="--remaining:' + remaining + '"><strong>' + remaining + '%</strong></div>' +
+        '" style="--remaining:' + remaining + '"><strong>' + remaining + '<small>%</small></strong></div>' +
         '<button type="button" class="mac-reset" data-action="exact-reset" data-window="' + windowIndex +
         '" aria-label="Show exact reset time"><small>Resets in</small><b>' + reset + '</b></button></div>';
     }).join("");
@@ -124,14 +142,14 @@ function renderCards() {
         '<button type="button" class="mac-control" aria-label="Next account" data-action="next-account">›</button>'
       : "";
     const edit = editing
-      ? '<button type="button" class="mac-style-button" data-action="icon">Icon</button>' +
-        '<button type="button" class="mac-style-button" data-action="move">Move</button>' +
+      ? '<button type="button" class="mac-style-button mac-drag-handle" data-action="move" aria-label="Move tile earlier or drag to reorder" title="Drag to reorder">⠿</button>' +
         (tile.members.length > 1 ? '<button type="button" class="mac-style-button" data-action="ungroup">Ungroup</button>' : "")
       : "";
-    return '<article class="mac-card" data-tile="' + index + '"><div class="mac-card-head">' + icon +
+    const label = [profile.provider, profile.detail].filter(Boolean).join(" ");
+    return '<article class="mac-card" data-tile="' + index + '" aria-label="' + label + '"><div class="mac-card-head">' + cardIcon +
       '<strong>' + profile.provider + '</strong><small>' + profile.detail + '</small></div>' +
       '<div class="mac-windows' + (profile.windows.length === 1 ? " single" : "") + '">' + windows + '</div>' +
-      '<div class="mac-card-footer">' + footer + edit + '</div></article>';
+      '<div class="mac-card-footer"><span class="card-note">' + (profile.note || "") + '</span>' + footer + edit + '</div></article>';
   }).join("");
 }
 
@@ -156,25 +174,88 @@ function setEditing(active) {
   renderCards();
 }
 
-function openDemo(mode) {
-  if (!demo.open) demo.showModal();
+function showScenario(mode) {
   showPanel(true);
-  if (mode === "health") showDisclosure("health", true);
+  showDisclosure("projects", false);
+  showDisclosure("health", false);
+  showDisclosure("costs", mode === "costs");
+  setEditing(mode === "accounts" || mode === "appearance");
+  tell("");
+  if (mode === "accounts") demo.querySelector('[data-action="stack"]').click();
   if (mode === "appearance") showSettings("appearance");
-  if (mode === "costs") showDisclosure("costs", true);
-  if (mode === "accounts") tell("Use the arrows on a grouped tile to see another account.");
+  for (const choice of scenarios.querySelectorAll("[data-scenario]")) {
+    choice.setAttribute("aria-pressed", String(choice.dataset.scenario === mode));
+  }
+  if (!matchMedia("(min-width: 901px)").matches) demo.scrollIntoView({ block: "start" });
 }
 
-for (const link of document.querySelectorAll("[data-open-demo], [data-demo-link]")) {
-  link.addEventListener("click", (event) => {
-    event.preventDefault();
-    openDemo(link.dataset.demoLink);
-  });
-}
-if (location.hash === "#demo") openDemo();
-demo.addEventListener("close", () => {
-  if (location.hash === "#demo") history.replaceState(null, "", location.pathname + location.search);
+scenarios.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-scenario]");
+  if (button) showScenario(button.dataset.scenario);
 });
+
+document.querySelector('nav a[href="#demo"]').addEventListener("click", () => showPanel(true));
+
+function moveTile(index, destination) {
+  [tiles[destination], tiles[index]] = [tiles[index], tiles[destination]];
+  renderCards();
+  grid.querySelector('[data-tile="' + destination + '"] [data-action="move"]').focus({ preventScroll: true });
+}
+
+grid.addEventListener("pointerdown", (event) => {
+  const handle = event.target.closest(".mac-drag-handle");
+  if (!handle || event.button !== 0) return;
+  const card = handle.closest("[data-tile]");
+  pointerDrag = { handle, card, pointer: event.pointerId, x: event.clientX, y: event.clientY };
+  handle.setPointerCapture(event.pointerId);
+});
+
+grid.addEventListener("pointermove", (event) => {
+  if (pointerDrag?.pointer !== event.pointerId) return;
+  if (Math.hypot(event.clientX - pointerDrag.x, event.clientY - pointerDrag.y) < 5 && !pointerDrag.active) return;
+  pointerDrag.active = true;
+  pointerDrag.card.classList.add("drag-source");
+  pointerDrag.target?.classList.remove("drop-target");
+  pointerDrag.target = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-tile]");
+  if (pointerDrag.target === pointerDrag.card) pointerDrag.target = null;
+  pointerDrag.target?.classList.add("drop-target");
+});
+
+function endDrag(event) {
+  if (pointerDrag?.pointer !== event.pointerId) return;
+  const { active, card, target } = pointerDrag;
+  pointerDrag = undefined;
+  card.classList.remove("drag-source");
+  target?.classList.remove("drop-target");
+  if (!active || event.type === "pointercancel") return;
+  if (target) moveTile(Number(card.dataset.tile), Number(target.dataset.tile));
+  const ignoreReleaseClick = (click) => click.stopImmediatePropagation();
+  demo.addEventListener("click", ignoreReleaseClick, { capture: true, once: true });
+  setTimeout(() => demo.removeEventListener("click", ignoreReleaseClick, true), 0);
+}
+
+grid.addEventListener("pointerup", endDrag);
+grid.addEventListener("pointercancel", endDrag);
+
+function showIconPicker(button) {
+  const open = tileIconPicker?.previousElementSibling === button;
+  tileIconPicker?.previousElementSibling.setAttribute("aria-expanded", "false");
+  tileIconPicker?.remove();
+  tileIconPicker = undefined;
+  if (open) return;
+  const picker = document.createElement("div");
+  picker.className = "mac-icon-picker";
+  picker.setAttribute("role", "group");
+  picker.setAttribute("aria-label", "Tile icon");
+  picker.innerHTML = `<button type="button" data-icon-style="original">Original</button>
+    <button type="button" data-icon-style="mono">Monochrome</button>
+    <button type="button" data-icon-style="sigma">Σ Sigmārium</button>`;
+  button.after(picker);
+  button.setAttribute("aria-expanded", "true");
+  picker.firstElementChild.focus({ preventScroll: true });
+  tileIconPicker = picker;
+}
+
 demo.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button || !demo.contains(button)) return;
@@ -186,11 +267,16 @@ demo.addEventListener("click", (event) => {
   const index = card ? Number(card.dataset.tile) : null;
   const tile = index === null ? null : tiles[index];
 
+  if (button.dataset.iconStyle && tile) {
+    customIcons.set(tile.members[tile.selected], button.dataset.iconStyle);
+    renderCards();
+    grid.querySelector('[data-tile="' + index + '"] .mac-icon-edit').focus();
+    return;
+  }
+
   switch (action) {
-    case "close-demo": demo.close(); break;
     case "panel":
       showPanel(popover.hidden);
-      showSettings();
       break;
     case "settings": showSettings(settings.hidden ? "general" : ""); break;
     case "appearance": showSettings("appearance"); break;
@@ -201,8 +287,29 @@ demo.addEventListener("click", (event) => {
     case "quit": showSettings(); showPanel(false); break;
     case "check-updates": showSettings(); tell("The live app checks GitHub for updates. This is a website demo."); break;
     case "health": showDisclosure("health", demo.querySelector("#demo-health").hidden); break;
-    case "costs": showDisclosure("costs", demo.querySelector("#demo-costs").hidden); break;
-    case "projects": showDisclosure("projects", demo.querySelector("#demo-projects").hidden); break;
+    case "costs": {
+      const opening = demo.querySelector("#demo-costs").hidden;
+      showDisclosure("costs", opening);
+      if (!opening) showDisclosure("projects", false);
+      break;
+    }
+    case "projects":
+      showDisclosure("projects", projectWindow.hidden);
+      if (!projectWindow.hidden) {
+        projectWindow.querySelector(".project-close").focus({ preventScroll: true });
+        projectWindow.scrollIntoView({ block: "nearest" });
+      }
+      break;
+    case "close-projects":
+      showDisclosure("projects", false);
+      demo.querySelector('[data-action="projects"]').focus({ preventScroll: true });
+      break;
+    case "refresh-costs": {
+      const updated = demo.querySelector("[data-cost-updated]");
+      const minutes = Number(updated.textContent.slice(-2));
+      updated.textContent = "Updated 09:" + (41 + (minutes - 40) % 19);
+      break;
+    }
     case "refresh": {
       refreshCount += 1;
       const time = "09:" + String(41 + refreshCount % 19).padStart(2, "0");
@@ -228,29 +335,18 @@ demo.addEventListener("click", (event) => {
       break;
     }
     case "move": {
-      const destination = index === 0 ? tiles.length - 1 : index - 1;
-      [tiles[destination], tiles[index]] = [tiles[index], tiles[destination]];
-      renderCards();
-      const target = grid.querySelector('[data-tile="' + destination + '"]');
-      target.querySelector('[data-action="move"]').focus();
-      if (!reducedMotion.matches) target.animate(
-        [{ opacity: .65, transform: "translateX(6px)" }, { opacity: 1, transform: "translateX(0)" }], { duration: 190 },
-      );
+      const previous = tiles.findLastIndex((candidate, i) => i < index && candidate.members.length);
+      if (previous >= 0) moveTile(index, previous);
       break;
     }
-    case "icon": {
-      const key = tile.members[tile.selected];
-      if (customIcons.has(key)) customIcons.delete(key);
-      else customIcons.add(key);
-      renderCards();
-      break;
-    }
+    case "icon": showIconPicker(button); break;
     case "stack":
       demo.querySelector("[data-stack-choices]").innerHTML = tiles.map((choice, i) => {
         if (choice.members.length !== 1) return "";
         const profile = profiles[choice.members[0]];
         return '<label><input type="checkbox" value="' + i + '"> ' + profile.provider + " " + profile.detail + "</label>";
       }).join("");
+      demo.querySelector('[data-action="apply-stack"]').disabled = true;
       stackPicker.hidden = false;
       break;
     case "apply-stack": {
@@ -269,6 +365,21 @@ demo.addEventListener("click", (event) => {
       renderCards();
       break;
   }
+});
+
+stackPicker.addEventListener("change", () => {
+  stackPicker.querySelector('[data-action="apply-stack"]').disabled =
+    stackPicker.querySelectorAll("input:checked").length < 2;
+});
+
+demo.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  if (!projectWindow.hidden) projectWindow.querySelector(".project-close").click();
+  else if (tileIconPicker) tileIconPicker.previousElementSibling.click();
+  else if (!settings.hidden) showSettings();
+  else if (!stackPicker.hidden) stackPicker.hidden = true;
+  else if (editing) setEditing(false);
+  else showPanel(false);
 });
 
 demo.querySelector("[data-glass]").addEventListener("input", (event) => {
