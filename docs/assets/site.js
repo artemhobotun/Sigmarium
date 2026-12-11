@@ -44,7 +44,6 @@ popover.dataset.columns = String(columns);
 setPressed("button[data-columns]", String(columns), "columns");
 let columnTimer;
 let editing = false;
-let refreshCount = 0;
 let appTheme = "system";
 let tint = "#53699a";
 let activeFeature = "quotas";
@@ -130,7 +129,7 @@ function sampleResetTime(duration) {
   if (clock) return "Thu " + clock[1];
   const minutes = [...duration.matchAll(/(\d+)([dhm])/g)]
     .reduce((sum, [, value, unit]) => sum + Number(value) * ({ d: 1440, h: 60, m: 1 })[unit], 0);
-  const moment = new Date(Date.UTC(2026, 11, 10, 9, 41 + minutes));
+  const moment = new Date(Date.UTC(2026, 11, 10, 2, 28 + minutes));
   return new Intl.DateTimeFormat("en-GB", {
     weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC",
   }).format(moment);
@@ -363,22 +362,13 @@ demo.addEventListener("click", (event) => {
       showDisclosure("projects", false);
       demo.querySelector('[data-action="projects"]').focus({ preventScroll: true });
       break;
-    case "refresh-costs": {
-      const updated = demo.querySelector("[data-cost-updated]");
-      const minutes = Number(updated.textContent.slice(-2));
-      updated.textContent = "Updated 09:" + (41 + (minutes - 40) % 19);
-      break;
-    }
-    case "refresh": {
-      refreshCount += 1;
-      const time = "09:" + String(41 + refreshCount % 19).padStart(2, "0");
-      demo.querySelector("[data-updated]").textContent = "Updated " + time;
-      demo.querySelector("[data-clock]").textContent = time;
+    case "refresh-costs":
+    case "refresh":
+      announce.textContent = action === "refresh-costs" ? "Sample costs refreshed." : "Sample quotas refreshed.";
       if (!reducedMotion.matches) button.querySelector("svg").animate(
         [{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], { duration: 300 },
       );
       break;
-    }
     case "previous-account":
     case "next-account":
       tile.selected = (tile.selected + tile.members.length + (action === "next-account" ? 1 : -1)) % tile.members.length;
