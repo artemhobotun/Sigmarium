@@ -16,6 +16,7 @@ const customTint = demo.querySelector("[data-custom-tint]");
 const feedback = demo.querySelector("[data-feedback]");
 const themeButton = document.querySelector("[data-site-theme]");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const macSystemAppearance = matchMedia("(prefers-color-scheme: dark)");
 
 const profiles = {
   claude: { provider: "Claude", detail: "Main", icon: "claude", windows: [["Session", 91, "3h 30m"], ["Week", 4, "2d 4h"]] },
@@ -67,13 +68,19 @@ function setPressed(selector, value, property) {
 }
 
 function applyAppTheme() {
-  desktop.dataset.theme = appTheme === "system" ? siteTheme : appTheme;
+  const systemTheme = macSystemAppearance.matches ? "dark" : "light";
+  desktop.dataset.theme = appTheme === "system" ? systemTheme : appTheme;
   desktop.style.setProperty("--tint-color", tint);
   desktop.style.setProperty("--slider-color", appTheme === "custom" ? "var(--tint-color)" : "var(--mac-muted)");
   tintSettings.hidden = appTheme !== "custom";
   customTint.value = tint;
   setPressed("[data-tint]", tint, "tint");
   setPressed("[data-app-theme]", appTheme, "appTheme");
+  const sample = featureArt.firstElementChild;
+  if (sample && activeFeature !== "appearance") {
+    sample.dataset.theme = desktop.dataset.theme;
+    sample.style.setProperty("--tint-color", tint);
+  }
 }
 
 function setSiteTheme(theme) {
@@ -82,16 +89,13 @@ function setSiteTheme(theme) {
   themeButton.setAttribute("aria-label", "Switch site to " + (theme === "dark" ? "light" : "dark") + " theme");
   themeButton.firstElementChild.textContent = theme === "dark" ? "☀" : "☾";
   try { localStorage.setItem("sigmarium-site-theme", theme); } catch {}
-  applyAppTheme();
 }
 
 try { siteTheme = localStorage.getItem("sigmarium-site-theme") === "light" ? "light" : "dark"; } catch {}
 setSiteTheme(siteTheme);
-themeButton.addEventListener("click", () => {
-  appTheme = "system";
-  setSiteTheme(siteTheme === "dark" ? "light" : "dark");
-  showFeature(activeFeature);
-});
+applyAppTheme();
+macSystemAppearance.addEventListener("change", applyAppTheme);
+themeButton.addEventListener("click", () => setSiteTheme(siteTheme === "dark" ? "light" : "dark"));
 
 function showPanel(visible) {
   popover.hidden = !visible;
@@ -216,7 +220,8 @@ function showFeature(mode) {
   tryFeature.firstChild.textContent = "Try " + label.toLowerCase() + " in the demo ";
   const sample = document.createElement("div");
   sample.className = "feature-sample mac-desktop";
-  sample.dataset.theme = mode === "appearance" ? "custom" : siteTheme;
+  sample.dataset.theme = mode === "appearance" ? "custom" : desktop.dataset.theme;
+  if (mode !== "appearance") sample.style.setProperty("--tint-color", tint);
   if (mode === "costs") {
     sample.append(demo.querySelector("#demo-costs table").cloneNode(true));
   } else if (mode === "appearance") {

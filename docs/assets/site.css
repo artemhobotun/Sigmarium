@@ -62,7 +62,7 @@ h1 { font-size: clamp(3.45rem, 8.5vw, 6.4rem); line-height: .98; font-weight: 72
 .button.primary { background: var(--button); color: var(--button-text); }
 .button.primary:hover { filter: brightness(1.08); }
 .button.secondary { border-color: var(--line); }
-.features { display: grid; grid-template-columns: minmax(260px, .72fr) minmax(0, 1fr); gap: clamp(22px, 5vw, 78px); align-items: center; max-width: 950px; margin-top: clamp(50px, 8vw, 100px); }
+.features { display: grid; grid-template-columns: minmax(260px, .72fr) minmax(0, 1fr); gap: clamp(22px, 5vw, 78px); align-items: center; max-width: 950px; margin-top: clamp(35px, 6vw, 70px); }
 .features h2 { margin: 0 0 15px 12px; font-size: clamp(1.8rem, 4vw, 2.65rem); letter-spacing: -.052em; }
 .scenarios { display: grid; gap: 3px; }
 .scenarios button { position: relative; display: grid; gap: 5px; padding: 10px 31px 10px 13px; text-align: left; border: 1px solid transparent; border-radius: 8px; background: transparent; }
@@ -84,7 +84,7 @@ h1 { font-size: clamp(3.45rem, 8.5vw, 6.4rem); line-height: .98; font-weight: 72
 .feature-link { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); margin-top: 15px; font-size: .9rem; }
 .feature-link span { font-size: 1.05em; }
 
-.project-strip { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px 28px; margin-top: 38px; padding-block: 16px; border-top: 1px solid var(--line); font-size: .84rem; color: var(--muted); }
+.project-strip { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px 28px; margin-top: 28px; padding-block: 16px; border-block: 1px solid var(--line); font-size: .84rem; color: var(--muted); }
 .project-strip a { display: inline-flex; gap: 6px; align-items: center; min-height: 28px; }
 .project-strip a:hover { color: var(--text); }
 .project-strip .icon { width: 15px; height: 15px; }
@@ -101,7 +101,7 @@ h1 { font-size: clamp(3.45rem, 8.5vw, 6.4rem); line-height: .98; font-weight: 72
 .terminal pre { margin: 0; padding: 13px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; font-size: .83rem; }
 .terminal code { font-family: ui-monospace, "SF Mono", Consolas, monospace; }
 .terminal #copy-status:not(:empty) { padding: 0 13px 9px; font-size: .8rem; }
-.footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; margin-top: 6px; padding-block: 23px; border-top: 1px solid var(--line); }
+.footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; margin-top: 38px; padding-block: 23px; border-top: 1px solid var(--line); }
 .footer > div { flex-wrap: wrap; }
 .skip-link { position: absolute; top: 8px; left: 8px; transform: translateY(-150%); z-index: 3; }
 .skip-link:focus { transform: none; background: var(--surface); padding: 8px; }
@@ -109,6 +109,8 @@ h1 { font-size: clamp(3.45rem, 8.5vw, 6.4rem); line-height: .98; font-weight: 72
 
 .app-demo { width: min(100%, 794px); margin-inline: auto; min-width: 0; border: 1px solid var(--line); border-radius: 17px; overflow: clip; background: var(--surface); box-shadow: 0 21px 68px #0002; }
 .mac-desktop {
+  color-scheme: dark;
+  --accent: #a9ddc6;
   --mac-panel: #1b1b1b;
   --mac-card: #252525;
   --mac-text: #e5e5e5;
@@ -119,7 +121,7 @@ h1 { font-size: clamp(3.45rem, 8.5vw, 6.4rem); line-height: .98; font-weight: 72
   color: var(--mac-text);
   background: radial-gradient(ellipse at 100% 0%, #273332, transparent 66%), #16191b;
 }
-.mac-desktop[data-theme="light"] { --mac-panel: #f3f3f3; --mac-card: #f7f7f7; --mac-text: #202020; --mac-muted: #565656; --mac-border: #cecece; background: radial-gradient(ellipse at 95% 0%, #dce6e3, transparent 68%), #eaeeed; }
+.mac-desktop[data-theme="light"] { color-scheme: light; --accent: #14664c; --mac-panel: #f3f3f3; --mac-card: #f7f7f7; --mac-text: #202020; --mac-muted: #565656; --mac-border: #cecece; background: radial-gradient(ellipse at 95% 0%, #dce6e3, transparent 68%), #eaeeed; }
 .mac-desktop[data-theme="custom"] {
   --mac-panel: color-mix(in srgb, var(--tint-color) 45%, #161719);
   --mac-card: color-mix(in srgb, var(--tint-color) 49%, #232427);
