@@ -1,12 +1,10 @@
 <h1 align="center">Σ Sigmārium</h1>
 
 <p align="center">
-  <a href="https://artemhobotun.github.io/Sigmarium/">
-    <img src="docs/assets/social-preview.png" width="960" alt="Sigmārium, with a close-up of the native macOS quota panel">
+  <a href="https://github.com/artemhobotun/Sigmarium">
+    <img src="docs/assets/social-preview.png" width="960" alt="Sigmārium. All AI Quotas in your Mac menu bar. github.com/artemhobotun/Sigmarium">
   </a>
 </p>
-
-<p align="center">Codex, Claude and Antigravity quotas in your Mac menu bar.</p>
 
 <p align="center">
   <a href="https://artemhobotun.github.io/Sigmarium/"><strong>Open Website</strong></a> ·
@@ -15,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/artemhobotun/Sigmarium"><img alt="GitHub — Артем Хабатун" src="https://img.shields.io/badge/GitHub-%D0%90%D1%80%D1%82%D0%B5%D0%BC%20%D0%A5%D0%B0%D0%B1%D0%B0%D1%82%D1%83%D0%BD-303639?style=flat-square&amp;logo=github"></a>
+  <a href="https://github.com/artemhobotun/Sigmarium"><img alt="GitHub — artemhobotun" src="https://img.shields.io/badge/GitHub-artemhobotun-303639?style=flat-square&amp;logo=github"></a>
   <a href="https://github.com/steipete/CodexBar"><img alt="Powered by CodexBar" src="https://img.shields.io/badge/Powered%20by-CodexBar-34664f?style=flat-square"></a>
   <a href="#install-from-source"><img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-303639?style=flat-square"></a>
   <a href="https://github.com/artemhobotun/Sigmarium/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/artemhobotun/Sigmarium?style=flat-square&amp;label=Release&amp;color=34664f"></a>
