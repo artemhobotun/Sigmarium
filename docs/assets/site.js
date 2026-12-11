@@ -298,9 +298,11 @@ function showIconPicker(button) {
   picker.setAttribute("aria-label", "Tile icon");
   const tints = ["orange", "green", "cyan", "blue", "indigo", "purple", "pink", "gray"];
   picker.innerHTML = '<button type="button" data-icon-style="original">Original</button>' +
-    tints.map((color) => '<button type="button" data-icon-style="' + color + '">' +
-      '<span class="icon-swatch ' + color + '" aria-hidden="true"></span>' +
-      color[0].toUpperCase() + color.slice(1) + '</button>').join("") +
+    '<div class="icon-swatches" role="group" aria-label="Icon colors">' + tints.map((color) => {
+      const label = color[0].toUpperCase() + color.slice(1);
+      return '<button type="button" data-icon-style="' + color + '" aria-label="' + label +
+        '" title="' + label + '"><span class="icon-swatch ' + color + '" aria-hidden="true"></span></button>';
+    }).join("") + '</div>' +
     '<button type="button" data-icon-style="sigma"><span class="brand-mark" aria-hidden="true"></span>Sigmārium</button>';
   button.after(picker);
   button.setAttribute("aria-expanded", "true");

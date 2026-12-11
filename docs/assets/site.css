@@ -223,7 +223,9 @@ h1 { font-size: clamp(3.45rem, 8.5vw, 6.4rem); line-height: .98; font-weight: 72
 .mac-icon-picker { position: absolute; top: 32px; left: 5px; z-index: 2; width: max-content; max-width: calc(100% - 10px); padding: 4px; border: 1px solid var(--mac-border); border-radius: 7px; background: var(--mac-panel); box-shadow: 0 6px 18px #0005; }
 .mac-icon-picker button { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; border-radius: 4px; padding: 5px; text-align: left; background: transparent; font-size: 11px; }
 .mac-icon-picker button:hover { background: color-mix(in srgb, var(--mac-text) 12%, transparent); }
-.mac-icon-picker .brand-mark, .icon-swatch { width: 11px; height: 11px; }
+.mac-icon-picker .brand-mark, .icon-swatch { width: 12px; height: 12px; }
+.icon-swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.icon-swatches button { display: grid; place-items: center; min-width: 19px; min-height: 22px; padding: 2px; }
 .icon-swatch { border-radius: 50%; background: #8b9098; }
 .icon-swatch.orange { background: #f0a050; }
 .icon-swatch.green { background: #65c178; }
