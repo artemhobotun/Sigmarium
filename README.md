@@ -1,16 +1,15 @@
-<h1 align="center">Sigmārium</h1>
+<h1 align="center"><img src="docs/assets/icon.png" width="29" height="29" alt=""> Sigmārium</h1>
 
 <p align="center">
-  <a href="https://artemhobotun.github.io/Sigmarium/#demo">
+  <a href="https://artemhobotun.github.io/Sigmarium/">
     <img src="docs/assets/social-preview.png" width="960" alt="Sigmārium, with a close-up of the native macOS quota panel">
   </a>
 </p>
 
-<p align="center">Codex, Claude and Antigravity quotas in your Mac menu bar.</p>
+<p align="center">Codex, Claude and Antigravity quotas in your Mac menu bar. By <a href="https://github.com/artemhobotun">Артём Хабатуллин</a>.</p>
 
 <p align="center">
   <a href="https://artemhobotun.github.io/Sigmarium/"><strong>Open Website</strong></a> ·
-  <a href="https://artemhobotun.github.io/Sigmarium/#demo"><strong>Open Demo</strong></a> ·
   <a href="#install-from-source"><strong>Install</strong></a> ·
   <a href="https://github.com/artemhobotun/Sigmarium/releases/latest"><strong>Releases</strong></a>
 </p>

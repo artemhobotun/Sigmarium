@@ -17,8 +17,8 @@
   <meta property="og:image:alt" content="Sigmārium and its macOS quota panel with sample data">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/icon.png" type="image/png">
-  <link rel="stylesheet" href="assets/site.css">
-  <script src="assets/site.js" defer></script>
+  <link rel="stylesheet" href="assets/site.css?v=2">
+  <script src="assets/site.js?v=2" defer></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -45,6 +45,15 @@
     <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M5 18v3h14v-3"/></symbol>
+    <symbol id="i-display" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.9 14.2A9 9 0 0 1 9.8 3.1 9 9 0 1 0 20.9 14.2Z"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1a1.6 1.6 0 0 0 1.2-2.7 1.5 1.5 0 0 1 1.1-2.5h2a3.7 3.7 0 0 0 3.7-3.7A9 9 0 0 0 12 3Z"/><path d="M7 12h.01M9 8h.01M14 7h.01M17 10h.01" stroke-width="2.8"/></symbol>
+    <symbol id="i-layout" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></symbol>
+    <symbol id="i-appearance" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10M6 5.6a9 9 0 1 0 12 0"/></symbol>
+    <symbol id="i-stack" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 4 9 5 9-5"/></symbol>
+    <symbol id="i-done" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
     <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
     <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
   </svg>
@@ -61,27 +70,8 @@
   <main id="main">
     <section class="hero wrap" id="top" aria-labelledby="headline">
       <div class="hero-copy">
-        <h1 id="headline">AI quotas in your Mac menu bar.</h1>
-        <p class="lead">See what’s left in Codex, Claude and Antigravity, and when your limits reset.</p>
-        <div class="hero-actions">
-          <a class="button primary" href="#install"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Install on Mac</a>
-          <a class="release-link" href="https://github.com/artemhobotun/Sigmarium/releases/latest">Latest release <span aria-hidden="true">↗</span></a>
-        </div>
-
-        <div class="scenarios" id="features" role="group" aria-label="Demo scenarios">
-          <button type="button" data-scenario="quotas" aria-pressed="true" aria-controls="demo">
-            <strong>Quotas &amp; resets</strong><span>Compare limits and see exactly when they reset.</span>
-          </button>
-          <button type="button" data-scenario="accounts" aria-pressed="false" aria-controls="demo">
-            <strong>Accounts &amp; stacks</strong><span>Group cards from the same service or mix providers.</span>
-          </button>
-          <button type="button" data-scenario="appearance" aria-pressed="false" aria-controls="demo">
-            <strong>Appearance &amp; layout</strong><span>Move cards, switch columns and adjust the glass.</span>
-          </button>
-          <button type="button" data-scenario="costs" aria-pressed="false" aria-controls="demo">
-            <strong>API costs</strong><span>Explore local estimates by account and project.</span>
-          </button>
-        </div>
+        <h1 id="headline">Sigmārium</h1>
+        <p class="lead">All AI Quotas in your Mac menu bar.</p>
       </div>
 
       <section id="demo" class="app-demo" aria-label="Interactive Sigmārium demo">
@@ -110,9 +100,9 @@
               <button type="button" data-columns="2" aria-label="2 columns" aria-pressed="false">2</button>
               <button type="button" data-columns="3" aria-label="3 columns" aria-pressed="true">3</button>
             </div>
-            <button type="button" data-action="stack">Create stack</button>
-            <button type="button" data-action="reset">Reset order</button>
-            <button type="button" class="mac-done" data-action="done">✓ Done</button>
+            <button type="button" data-action="stack"><svg class="icon" aria-hidden="true"><use href="#i-stack"/></svg> Create stack</button>
+            <button type="button" data-action="reset"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Reset order</button>
+            <button type="button" class="mac-done" data-action="done"><svg class="icon" aria-hidden="true"><use href="#i-done"/></svg> Done</button>
           </div>
           <div class="mac-stack-picker" id="demo-stack-picker" hidden>
             <strong>Tiles in the stack</strong>
@@ -135,23 +125,23 @@
           </section>
           <div id="demo-settings" class="mac-settings" hidden>
             <div data-settings-page="general">
-              <button type="button" data-action="arrange">Arrange tiles</button>
-              <button type="button" data-action="appearance">Appearance</button>
-              <button type="button" data-action="check-updates">Check for Updates…</button>
-              <button type="button" data-action="quit">Quit Sigmārium</button>
+              <button type="button" data-action="arrange"><svg class="icon" aria-hidden="true"><use href="#i-layout"/></svg><span>Arrange tiles</span></button>
+              <button type="button" data-action="appearance"><svg class="icon" aria-hidden="true"><use href="#i-appearance"/></svg><span>Appearance</span><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+              <button type="button" data-action="check-updates"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span>Check for Updates…</span></button>
+              <button type="button" data-action="quit"><svg class="icon" aria-hidden="true"><use href="#i-power"/></svg><span>Quit Sigmārium</span></button>
             </div>
             <div data-settings-page="appearance" hidden>
-              <button type="button" class="mac-settings-back" data-action="settings-back">‹ Appearance</button>
+              <button type="button" class="mac-settings-back" data-action="settings-back"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg> Appearance</button>
               <div class="mac-themes" role="group" aria-label="Appearance">
-                <button type="button" data-app-theme="system" aria-pressed="true">System</button>
-                <button type="button" data-app-theme="light" aria-pressed="false">Light</button>
-                <button type="button" data-app-theme="dark" aria-pressed="false">Dark</button>
-                <button type="button" data-app-theme="custom" aria-pressed="false">Custom</button>
+                <button type="button" data-app-theme="system" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-display"/></svg> System</button>
+                <button type="button" data-app-theme="light" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg> Light</button>
+                <button type="button" data-app-theme="dark" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg> Dark</button>
+                <button type="button" data-app-theme="custom" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg> Custom</button>
               </div>
-              <div class="mac-tints" role="group" aria-label="Background tint" hidden>
-                <button type="button" data-tint="ocean" aria-label="Ocean" aria-pressed="true"></button>
-                <button type="button" data-tint="violet" aria-label="Violet" aria-pressed="false"></button>
-                <button type="button" data-tint="forest" aria-label="Forest" aria-pressed="false"></button>
+              <div class="mac-tint-settings" hidden>
+                <span>Background tint</span>
+                <div class="mac-tints" role="group" aria-label="Background tint presets"></div>
+                <label class="mac-custom-tint">Choose a color <input type="color" value="#53699a" data-custom-tint></label>
               </div>
               <label class="mac-glass">Glass cards <output data-glass-value>55%</output>
                 <input type="range" min="0" max="100" value="55" data-glass aria-label="Glass cards">
@@ -182,10 +172,28 @@
       </section>
     </section>
 
-    <section class="project-strip wrap" aria-label="Project on GitHub">
-      <a href="https://github.com/steipete/CodexBar">Powered by CodexBar <span aria-hidden="true">↗</span></a>
-      <a href="https://github.com/artemhobotun/Sigmarium/stargazers"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg><span data-stars>GitHub stars</span></a>
-      <a href="https://github.com/artemhobotun/Sigmarium/graphs/contributors"><span>Contributors</span><small data-contributors>@artemhobotun</small></a>
+    <section class="wrap features" id="features" aria-labelledby="features-title">
+      <div class="feature-copy">
+        <h2 id="features-title">Features</h2>
+        <div class="scenarios" role="group" aria-label="Explore features">
+          <button type="button" data-scenario="quotas" aria-pressed="true" aria-controls="feature-preview">
+            <strong>Quotas &amp; resets</strong><span>Compare session and weekly quotas, then see when each limit resets.</span>
+          </button>
+          <button type="button" data-scenario="accounts" aria-pressed="false" aria-controls="feature-preview">
+            <strong>Accounts &amp; stacks</strong><span>Group accounts from the same service or mix providers in one tile.</span>
+          </button>
+          <button type="button" data-scenario="appearance" aria-pressed="false" aria-controls="feature-preview">
+            <strong>Appearance &amp; layout</strong><span>Reorder tiles, change icons, and adjust the theme, tint and glass.</span>
+          </button>
+          <button type="button" data-scenario="costs" aria-pressed="false" aria-controls="feature-preview">
+            <strong>API costs</strong><span>Explore local estimates by account or project for up to 30 days.</span>
+          </button>
+        </div>
+      </div>
+      <div class="feature-preview" id="feature-preview">
+        <div class="feature-art" data-feature-art></div>
+        <a class="feature-link" href="#demo" data-try-feature>Try quotas &amp; resets in the demo <span aria-hidden="true">↑</span></a>
+      </div>
     </section>
 
     <section class="wrap install" id="install" aria-labelledby="install-title">
@@ -206,6 +214,12 @@ cd Sigmarium
       </div>
     </section>
   </main>
+
+  <section class="project-strip wrap" aria-label="Project on GitHub">
+    <a href="https://github.com/steipete/CodexBar">Powered by CodexBar <span aria-hidden="true">↗</span></a>
+    <a href="https://github.com/artemhobotun/Sigmarium/stargazers"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg><span data-stars>GitHub stars</span></a>
+    <a href="https://github.com/artemhobotun"><span>Contributor</span><strong lang="ru">Артём Хабатуллин</strong></a>
+  </section>
 
   <footer class="wrap footer">
     <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"></span><span>Sigmārium</span></a>

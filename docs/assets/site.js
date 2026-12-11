@@ -7,7 +7,12 @@ const settings = demo.querySelector("#demo-settings");
 const arrange = demo.querySelector("#demo-arrange");
 const stackPicker = demo.querySelector("#demo-stack-picker");
 const projectWindow = demo.querySelector("#demo-projects");
-const scenarios = document.querySelector("#features");
+const scenarios = document.querySelector(".scenarios");
+const featureArt = document.querySelector("[data-feature-art]");
+const tryFeature = document.querySelector("[data-try-feature]");
+const tintSettings = demo.querySelector(".mac-tint-settings");
+const tintPresets = demo.querySelector(".mac-tints");
+const customTint = demo.querySelector("[data-custom-tint]");
 const feedback = demo.querySelector("[data-feedback]");
 const themeButton = document.querySelector("[data-site-theme]");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -16,9 +21,9 @@ const profiles = {
   claude: { provider: "Claude", detail: "Main", icon: "claude", windows: [["Session", 91, "3h 30m"], ["Week", 4, "2d 4h"]] },
   claude2: { provider: "Claude", detail: "2", note: "Stale data", icon: "claude", windows: [["Session", 87, "7:30 PM"], ["Week", 71, "5d"]] },
   gemini: { provider: "Antigravity", detail: "", icon: "antigravity", windows: [["Gemini · Week", 44, "5d 20h"]] },
-  codex: { provider: "Codex", detail: "Main", icon: "codex", windows: [["Session", 100, "5h"], ["Week", 0, "2d 22h"]] },
+  codex: { provider: "Codex", detail: "Main", active: true, icon: "codex", windows: [["Session", 100, "5h"], ["Week", 0, "2d 22h"]] },
   codex2: { provider: "Codex", detail: "2", icon: "codex", windows: [["Week", 67, "4d 2h"]] },
-  codex3: { provider: "Codex", detail: "3 · Personal", icon: "codex", windows: [["Session", 75, "4h"], ["Week", 61, "4d 2h"]] },
+  codex3: { provider: "Codex", detail: "3 · Personal", active: true, icon: "codex", windows: [["Session", 75, "4h"], ["Week", 61, "4d 2h"]] },
   business: { provider: "Codex", detail: "3 · Business", icon: "codex", windows: [["Session", 64, "3h 45m"], ["Week", 91, "6d 2h"]] },
   gemini2: { provider: "Antigravity", detail: "2", icon: "antigravity", windows: [["Gemini · 5 h", 78, "1h 30m"], ["Gemini · Week", 82, "5d 20h"]] },
   extra: { provider: "Antigravity", detail: "2 · Anthropic", icon: "antigravity", windows: [["5 hours", 48, "2h 3m"], ["Week", 55, "5d 20h"]] },
@@ -40,7 +45,16 @@ let columnTimer;
 let editing = false;
 let refreshCount = 0;
 let appTheme = "system";
-let tint = "ocean";
+let tint = "#53699a";
+let activeFeature = "quotas";
+const backgroundTints = [
+  ["Slate", "#616975"], ["Blue", "#53699a"], ["Teal", "#347b78"],
+  ["Olive", "#657c46"], ["Purple", "#866b9b"], ["Copper", "#9a6954"],
+];
+tintPresets.innerHTML = backgroundTints.map(([label, color]) =>
+  '<button type="button" data-tint="' + color + '" style="--swatch:' + color +
+  '" aria-label="' + label + '" title="' + label + '" aria-pressed="false"></button>',
+).join("");
 let siteTheme = "dark";
 const customIcons = new Map();
 let pointerDrag;
@@ -54,9 +68,11 @@ function setPressed(selector, value, property) {
 
 function applyAppTheme() {
   desktop.dataset.theme = appTheme === "system" ? siteTheme : appTheme;
-  desktop.dataset.tint = appTheme === "custom" ? tint : "";
+  desktop.style.setProperty("--tint-color", tint);
   desktop.style.setProperty("--slider-color", appTheme === "custom" ? "var(--tint-color)" : "var(--mac-muted)");
-  demo.querySelector(".mac-tints").hidden = appTheme !== "custom";
+  tintSettings.hidden = appTheme !== "custom";
+  customTint.value = tint;
+  setPressed("[data-tint]", tint, "tint");
   setPressed("[data-app-theme]", appTheme, "appTheme");
 }
 
@@ -74,6 +90,7 @@ setSiteTheme(siteTheme);
 themeButton.addEventListener("click", () => {
   appTheme = "system";
   setSiteTheme(siteTheme === "dark" ? "light" : "dark");
+  showFeature(activeFeature);
 });
 
 function showPanel(visible) {
@@ -122,9 +139,11 @@ function renderCards() {
     if (!key) return columns === 3 ? '<div aria-hidden="true"></div>' : "";
     const profile = profiles[key];
     const style = customIcons.get(key) || "original";
+    const initialStyle = { claude2: "green", codex: "indigo", codex2: "gray", codex3: "blue" }[key] || "original";
+    const iconStyle = style === "original" ? initialStyle : style;
     const icon = style === "sigma"
       ? '<span class="mac-card-mark brand-mark" aria-hidden="true"></span>'
-      : '<img class="icon-' + style + '" src="assets/logo-' + profile.icon + '.png" alt="">';
+      : '<img class="icon-' + iconStyle + '" src="assets/logo-' + profile.icon + '.png" alt="">';
     const cardIcon = editing
       ? '<button type="button" class="mac-control mac-icon-edit" data-action="icon" aria-label="Change ' +
         profile.provider + ' icon" aria-expanded="false">' + icon + '</button>'
@@ -146,8 +165,11 @@ function renderCards() {
         (tile.members.length > 1 ? '<button type="button" class="mac-style-button" data-action="ungroup">Ungroup</button>' : "")
       : "";
     const label = [profile.provider, profile.detail].filter(Boolean).join(" ");
+    const active = profile.active
+      ? '<span class="mac-account-active" role="img" aria-label="Open in the desktop app" title="Open in the desktop app">★</span>'
+      : "";
     return '<article class="mac-card" data-tile="' + index + '" aria-label="' + label + '"><div class="mac-card-head">' + cardIcon +
-      '<strong>' + profile.provider + '</strong><small>' + profile.detail + '</small></div>' +
+      '<strong>' + profile.provider + '</strong><small>' + profile.detail + '</small>' + active + '</div>' +
       '<div class="mac-windows' + (profile.windows.length === 1 ? " single" : "") + '">' + windows + '</div>' +
       '<div class="mac-card-footer"><span class="card-note">' + (profile.note || "") + '</span>' + footer + edit + '</div></article>';
   }).join("");
@@ -183,16 +205,43 @@ function showScenario(mode) {
   tell("");
   if (mode === "accounts") demo.querySelector('[data-action="stack"]').click();
   if (mode === "appearance") showSettings("appearance");
+}
+
+function showFeature(mode) {
+  activeFeature = mode;
   for (const choice of scenarios.querySelectorAll("[data-scenario]")) {
     choice.setAttribute("aria-pressed", String(choice.dataset.scenario === mode));
   }
-  if (!matchMedia("(min-width: 901px)").matches) demo.scrollIntoView({ block: "start" });
+  const label = scenarios.querySelector('[data-scenario="' + mode + '"] strong').textContent;
+  tryFeature.firstChild.textContent = "Try " + label.toLowerCase() + " in the demo ";
+  const sample = document.createElement("div");
+  sample.className = "feature-sample mac-desktop";
+  sample.dataset.theme = mode === "appearance" ? "custom" : siteTheme;
+  if (mode === "costs") {
+    sample.append(demo.querySelector("#demo-costs table").cloneNode(true));
+  } else if (mode === "appearance") {
+    const panel = settings.querySelector('[data-settings-page="appearance"]').cloneNode(true);
+    panel.hidden = false;
+    panel.querySelector(".mac-tint-settings").hidden = false;
+    panel.querySelector('[data-app-theme="system"]').setAttribute("aria-pressed", "false");
+    panel.querySelector('[data-app-theme="custom"]').setAttribute("aria-pressed", "true");
+    panel.querySelector(".mac-settings-back").remove();
+    sample.append(panel);
+  } else {
+    const card = (mode === "accounts" && grid.querySelector(".mac-card:has([data-action=next-account])")) ||
+      grid.querySelector(".mac-card");
+    sample.append(card.cloneNode(true));
+  }
+  sample.inert = true;
+  featureArt.replaceChildren(sample);
 }
 
 scenarios.addEventListener("click", (event) => {
   const button = event.target.closest("[data-scenario]");
-  if (button) showScenario(button.dataset.scenario);
+  if (button) showFeature(button.dataset.scenario);
 });
+
+tryFeature.addEventListener("click", () => showScenario(activeFeature));
 
 document.querySelector('nav a[href="#demo"]').addEventListener("click", () => showPanel(true));
 
@@ -247,9 +296,12 @@ function showIconPicker(button) {
   picker.className = "mac-icon-picker";
   picker.setAttribute("role", "group");
   picker.setAttribute("aria-label", "Tile icon");
-  picker.innerHTML = `<button type="button" data-icon-style="original">Original</button>
-    <button type="button" data-icon-style="mono">Monochrome</button>
-    <button type="button" data-icon-style="sigma">Σ Sigmārium</button>`;
+  const tints = ["orange", "green", "cyan", "blue", "indigo", "purple", "pink", "gray"];
+  picker.innerHTML = '<button type="button" data-icon-style="original">Original</button>' +
+    tints.map((color) => '<button type="button" data-icon-style="' + color + '">' +
+      '<span class="icon-swatch ' + color + '" aria-hidden="true"></span>' +
+      color[0].toUpperCase() + color.slice(1) + '</button>').join("") +
+    '<button type="button" data-icon-style="sigma"><span class="brand-mark" aria-hidden="true"></span>Sigmārium</button>';
   button.after(picker);
   button.setAttribute("aria-expanded", "true");
   picker.firstElementChild.focus({ preventScroll: true });
@@ -261,7 +313,7 @@ demo.addEventListener("click", (event) => {
   if (!button || !demo.contains(button)) return;
   const { action, appTheme: theme, tint: color, columns: count } = button.dataset;
   if (theme) { appTheme = theme; applyAppTheme(); return; }
-  if (color) { tint = color; applyAppTheme(); setPressed("[data-tint]", tint, "tint"); return; }
+  if (color) { tint = color; applyAppTheme(); return; }
   if (count) { selectColumns(Number(count)); return; }
   const card = button.closest("[data-tile]");
   const index = card ? Number(card.dataset.tile) : null;
@@ -386,7 +438,12 @@ demo.querySelector("[data-glass]").addEventListener("input", (event) => {
   desktop.style.setProperty("--glass", Number(event.target.value) / 100);
   demo.querySelector("[data-glass-value]").textContent = event.target.value + "%";
 });
+customTint.addEventListener("input", () => {
+  tint = customTint.value;
+  applyAppTheme();
+});
 renderCards();
+showFeature(activeFeature);
 
 document.querySelector("#copy-install").addEventListener("click", async () => {
   const code = document.querySelector("#install-command");
@@ -417,13 +474,6 @@ async function showGitHubProject() {
       document.querySelector("[data-stars]").textContent =
         new Intl.NumberFormat("en").format(count) + (count === 1 ? " GitHub star" : " GitHub stars");
     }
-    const contributors = await fetch(api + "/contributors?per_page=3", { credentials: "omit" });
-    if (!contributors.ok) return;
-    const authors = await contributors.json();
-    if (!Array.isArray(authors)) return;
-    const handles = authors.filter((author) => typeof author.login === "string" && author.type !== "Bot")
-      .map((author) => "@" + author.login);
-    if (handles.length) document.querySelector("[data-contributors]").textContent = handles.join(" · ");
   } catch {
     // The links and maintainer remain visible when the GitHub API is unreachable.
   }
