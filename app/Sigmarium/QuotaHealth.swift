@@ -18,7 +18,7 @@ struct HealthCheck {
             if card.issue == "authorization" {
                 issues.append("\(title): обновите доступ в CodexBar")
             } else if card.issue == "antigravity-quota-unavailable" {
-                issues.append("\(title): CodexBar не вернул свежую квоту")
+                issues.append("\(title): Квота Antigravity недоступна")
             } else if windows.allSatisfy({ $0?.remainingPercent == nil }) {
                 issues.append("\(title): лимиты недоступны")
             } else if !fresh {

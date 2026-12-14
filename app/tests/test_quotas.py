@@ -89,6 +89,41 @@ class QuotaTests(unittest.TestCase):
         self.assertEqual([w["kind"] for w in gemini["windows"]], ["session", "weekly"])
         self.assertEqual(partner["windows"][0]["remainingPercent"], 95)
 
+    def test_antigravity_reads_each_registered_profile_in_isolation(self):
+        with TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            emails = ("first@example.test", "second@example.test", "third@example.test")
+            for index, email in enumerate(emails, 1):
+                profile = home / ".agy-profiles" / f"agy-{index}"
+                profile.mkdir(parents=True)
+                (profile / ".email").write_text(email)
+            visited = set()
+
+            def capture(cli, *flags, environment):
+                self.assertEqual(flags[-2:], ("--source", "cli"))
+                self.assertEqual(environment["AGY_CLI_FORCE_FILE_TOKEN_STORAGE"], "true")
+                self.assertNotIn("GEMINI_API_KEY", environment)
+                profile = Path(environment["HOME"])
+                self.assertEqual(profile.parent, home / ".agy-profiles")
+                visited.add(profile.name)
+                index = int(profile.name[-1])
+                sample = row("antigravity", emails[0] if index == 3 else None, 20)
+                sample["source"] = "cli" if index != 2 else "offline"
+                sample["usage"]["extraRateWindows"] = [
+                    {"id": "antigravity-quota-summary-gemini-weekly", "window": {"usedPercent": 20}},
+                ]
+                return [sample]
+
+            with patch.dict(GLOBALS, capture=capture), patch("shutil.which", return_value="/bin/agy"), \
+                    patch.dict("os.environ", GEMINI_API_KEY="fixture"):
+                rows = DATA["read_antigravity"]("fixture", home)
+            self.assertEqual(visited, {"agy-1", "agy-2", "agy-3"})
+            self.assertEqual([DATA["identity"](row)[0] for row in rows], list(emails))
+            cards = DATA["provider_cards"]("antigravity", rows)
+            self.assertEqual(cards[0]["windows"][0]["remainingPercent"], 80)
+            self.assertTrue(all(c["issue"] == "antigravity-quota-unavailable" for c in cards[1:]))
+            self.assertNotIn("@", json.dumps(cards))
+
     def test_antigravity_star_requires_a_verified_desktop_session(self):
         email = "desktop@example.test"
         native = row("antigravity", email, 20)

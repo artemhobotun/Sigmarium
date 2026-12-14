@@ -13,4 +13,6 @@ For an update, open the public Sigmarium gear menu and choose **Check for Update
 
 If the user wants separate Codex Personal or Business workspace cards, use the dedicated CLI profiles in [the workspace setup guide](README.md#separate-codex-personal-and-business-quotas). Ask the user to choose the intended workspace in the official sign-in flow, register each profile they want to see, and run `./bin/check codex`.
 
+For separate Antigravity quotas, verify CodexBar 0.87.0 or later and Antigravity CLI 1.5.22 or later. Reuse registered profiles. To add a profile, run `./bin/agy-login` and let the user choose the Google account. Then run `./bin/check antigravity`.
+
 For development, run `python3 -m unittest discover -s app/tests` and build to a new location with `./bin/build NEW_PATH.app`. Keep credentials, real account details, and private diagnostic files outside the repository.

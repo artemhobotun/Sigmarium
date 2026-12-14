@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import shutil
 import socket
 import stat
@@ -29,9 +30,9 @@ def command():
     return cli
 
 
-def capture(cli, *args):
-    desktop_only = args[0] == "usage" and "antigravity" in args and args[-2:] == ("--source", "cli")
-    env = dict(os.environ, ANTIGRAVITY_CLI_PATH="") if desktop_only else None
+def capture(cli, *args, environment=None):
+    desktop_only = environment is None and args[0] == "usage" and "antigravity" in args and args[-2:] == ("--source", "cli")
+    env = dict(os.environ, ANTIGRAVITY_CLI_PATH="") if desktop_only else environment
     try:
         result = subprocess.run([cli, *args, "--format", "json"],
                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -215,6 +216,67 @@ def fetch(cli, provider):
     return merge_rows([selected, current])
 
 
+def antigravity_profiles(home):
+    profiles = []
+    for label in sorted((home / ".agy-profiles").glob("*/.email")):
+        if not re.fullmatch(r"[a-z0-9-]+", label.parent.name):
+            continue
+        try:
+            email = label.read_text().strip()
+        except (OSError, UnicodeError):
+            continue
+        if re.fullmatch(r"[^@\s]+@[^@\s]+", email):
+            profiles.append((label, email))
+    return profiles
+
+
+def read_antigravity(cli, home):
+    agy = shutil.which("agy") or shutil.which(
+        "agy", path=f"/opt/homebrew/bin:/usr/local/bin:{home / '.local/bin'}")
+    profiles = antigravity_profiles(home)
+    if not agy and not profiles:
+        return fetch(cli, "antigravity")
+
+    def read(label, email):
+        unavailable = {"provider": "antigravity", "usage": {"accountEmail": email},
+                       "issue": "antigravity-quota-unavailable"}
+        connecting = label.parent / ".login-in-progress" if label else None
+        if not agy or (connecting and connecting.exists()):
+            return unavailable
+        env = {k: v for k, v in os.environ.items()
+               if not k.startswith(("AGY_", "ANTIGRAVITY_", "CODEXBAR_", "GEMINI_"))
+               and k != "GOOGLE_API_KEY"}
+        env["ANTIGRAVITY_CLI_PATH"] = agy
+        if label:
+            env.update(HOME=str(label.parent), AGY_CLI_FORCE_FILE_TOKEN_STORAGE="true")
+        rows = capture(cli, "usage", "--provider", "antigravity", "--no-credits", "--source", "cli",
+                       environment=env) or []
+        for row in rows:
+            if row.get("provider") != "antigravity" or row.get("source") != "cli" or not usable(row):
+                continue
+            if not any(w["remainingPercent"] is not None for family in ("gemini", "3p")
+                       for w in antigravity_windows(row, family)):
+                continue
+            if label:
+                reported, _ = identity(row)
+                try:
+                    if connecting.exists() or label.read_text().strip().casefold() != email.casefold():
+                        return unavailable
+                except (OSError, UnicodeError):
+                    return unavailable
+                if reported and reported.casefold() != email.casefold():
+                    return unavailable
+                row["usage"]["accountEmail"] = email
+            return row
+        return unavailable
+
+    if not profiles:
+        return [read(None, None)]
+    with ThreadPoolExecutor(max_workers=min(4, len(profiles))) as pool:
+        rows = list(pool.map(lambda profile: read(*profile), profiles))
+    return merge_rows([rows])
+
+
 def desktop_antigravity_rows(cli):
     rows = capture(cli, "usage", "--provider", "antigravity", "--no-credits", "--source", "cli") or []
     return [row for row in rows if row.get("provider") == "antigravity"
@@ -294,6 +356,8 @@ def snapshot(cli, private=False):
     def cards_for(provider):
         if provider == "codex" and profiles:
             return workspace_cards(profiles, private)
+        if provider == "antigravity":
+            return provider_cards(provider, read_antigravity(cli, Path.home()), private)
         return provider_cards(provider, fetch(cli, provider), private)
 
     with ThreadPoolExecutor(max_workers=len(providers)) as pool:

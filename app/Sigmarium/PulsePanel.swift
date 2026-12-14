@@ -129,7 +129,7 @@ private struct CardView: View {
         if card.issue == "workspace-login" { return "Проверьте вход в рабочую область" }
         if card.issue == "workspace-cli" { return "Не найден Codex CLI" }
         if card.issue == "workspace-quota", card.rings.isEmpty { return "Лимит области недоступен" }
-        if card.issue == "antigravity-quota-unavailable", card.rings.isEmpty { return "CodexBar не вернул свежую квоту" }
+        if card.issue == "antigravity-quota-unavailable", card.rings.isEmpty { return "Квота Antigravity недоступна" }
         if card.rings.allSatisfy({ $0.window?.remainingPercent == nil }) { return "" }
         if card.status == "partial" { return "Неполные данные" }
         if card.status != "ok" || card.updatedAt.map({ now.timeIntervalSince($0) >= 300 }) == true {

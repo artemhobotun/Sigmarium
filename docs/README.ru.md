@@ -4,7 +4,7 @@
 
 [English](../README.md) · [Сайт](https://artemhobotun.github.io/Sigmarium/) · [Релизы](https://github.com/artemhobotun/Sigmarium/releases)
 
-Панель лимитов **Codex, Claude и Antigravity** в строке меню macOS. Показывает остаток в процентах и время сброса доступных окон. Дополнительные аккаунты появляются, когда CodexBar возвращает отдельные измерения.
+Панель лимитов **Codex, Claude и Antigravity** в строке меню macOS. Показывает остаток в процентах и время сброса доступных окон. Дополнительные аккаунты Antigravity отображаются из отдельных CLI-профилей.
 
 ![Панель Sigmarium с демонстрационными квотами](demo.png)
 
@@ -36,7 +36,7 @@ cd Sigmarium
 
 - **Codex.** Войди через официальный Codex CLI командой `codex login` или выбери поддерживаемый источник в CodexBar. [Источники Codex](https://github.com/steipete/CodexBar/blob/main/docs/codex.md)
 - **Claude.** Войди в Claude Code или выбери другой поддерживаемый источник. [Источники Claude](https://github.com/steipete/CodexBar/blob/main/docs/claude.md)
-- **Antigravity.** Войди в Google через приложение Antigravity или запусти `agy` из [Antigravity CLI](https://antigravity.google/product/antigravity-cli) и войди там. Проверь, появилась ли квота в CodexBar. [Источники Antigravity](https://github.com/steipete/CodexBar/blob/main/docs/antigravity.md)
+- **Antigravity.** Установи [Antigravity CLI](https://antigravity.google/product/antigravity-cli) 1.5.22 или новее, запусти `agy` и войди в Google. Для квот нужен CodexBar 0.87.0 или новее. [Источники Antigravity](https://github.com/steipete/CodexBar/blob/main/docs/antigravity.md)
 
 После входа нажми «Обновить» в Sigmarium. Команда `./bin/check` проверит квоты из Терминала. Список аргументов позволяет выбрать сервисы, например `./bin/check codex claude`.
 
@@ -53,7 +53,13 @@ env CODEX_HOME="$HOME/.codex-business" codex -c 'cli_auth_credentials_store="fil
 ./bin/check codex
 ~~~
 
-После первой регистрации в разделе Codex отображаются зарегистрированные профили. Добавь каждый Codex-аккаунт, который хочешь видеть. Для второго участника той же области Business при регистрации добавь `--same-workspace-as codex-business-main`. Квоты Claude и Antigravity продолжает читать CodexBar.
+После первой регистрации в разделе Codex отображаются зарегистрированные профили. Добавь каждый Codex-аккаунт, который хочешь видеть. Для второго участника той же области Business при регистрации добавь `--same-workspace-as codex-business-main`. Квоты Claude продолжает читать CodexBar.
+
+### Отдельные аккаунты Antigravity
+
+Включи Antigravity в CodexBar. Из папки Sigmarium запусти `./bin/agy-login` для нового профиля или `./bin/agy-login agy-2` для повторного входа. Выбери нужный Google-аккаунт, выполни `/quit` в CLI и обнови Sigmarium. Существующие профили из `~/.agy-profiles` появляются автоматически.
+
+Sigmarium получает результат `agy usage --json` через CodexBar отдельно для каждого профиля. Если профилей ещё нет, панель показывает квоту активного входа CLI. Проверить показания можно командой `./bin/check antigravity`.
 
 ## Настройка плиток
 
@@ -69,7 +75,7 @@ Sigmarium берёт родные значки из установленных �
 
 Sigmarium читает квоты через локальный CodexBar CLI, а для зарегистрированных рабочих областей Codex использует официальный Codex CLI. Почта аккаунта может отображаться в подсказке при наведении. Кэш квот и диагностика не содержат адресов аккаунтов.
 
-Звёздочка у Antigravity отмечает вход в приложение на этом Mac. После выхода квоты других подключений остаются видны, если CodexBar получает их отдельно.
+Звёздочка у Antigravity появляется, когда удаётся подтвердить вход в настольное приложение. Квоты CLI доступны независимо от этого входа.
 
 Цветная точка показывает состояние лимитов. Кнопка рядом со временем последнего замера обновляет квоты.
 

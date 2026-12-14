@@ -1,0 +1,60 @@
+#!/bin/bash
+# Один раз войти в Google-аккаунт для профиля Antigravity CLI: bin/agy-login [ИМЯ]
+# Без имени создаёт следующий свободный профиль agy-1, agy-2, ...
+# Профиль = своя домашняя папка ~/.agy-profiles/ИМЯ со своим входом; приложение Antigravity не затрагивается.
+# bin/agy-run сам выбирает профиль с той же почтой, что открыта сейчас в приложении.
+set -euo pipefail
+umask 077
+root="$HOME/.agy-profiles"
+name="${1:-}"
+mkdir -p "$root"
+if [ -z "$name" ]; then
+  n=1
+  while ! mkdir "$root/agy-$n" 2>/dev/null; do
+    [ -d "$root/agy-$n" ] || { echo "agy-login: не удалось создать профиль agy-$n" >&2; exit 1; }
+    n=$((n + 1))
+  done
+  name="agy-$n"
+fi
+[[ "$name" =~ ^[a-z0-9-]+$ ]] || { echo "agy-login: имя профиля — латиница, цифры, дефис" >&2; exit 2; }
+home="$root/$name"
+mkdir -p "$home/.gemini"
+lock="$home/.login-in-progress"
+mkdir "$lock" 2>/dev/null || { echo "agy-login: вход в $name уже открыт. Завершите его в другом окне Terminal." >&2; exit 1; }
+trap 'rm -f "$lock/email"; rmdir "$lock"' EXIT
+# Общие настройки пользователя видны и внутри профиля
+for f in .gitconfig .gitignore_global; do
+  [ -e "$HOME/$f" ] && [ ! -e "$home/$f" ] && ln -s "$HOME/$f" "$home/$f"
+done
+for f in skills GEMINI.md; do
+  [ -e "$HOME/.gemini/$f" ] && [ ! -e "$home/.gemini/$f" ] && ln -s "$HOME/.gemini/$f" "$home/.gemini/$f"
+done
+# Как в основном входе: доверять всей домашней папке, чтобы CLI работал в любом проекте
+[ -e "$home/.gemini/trustedFolders.json" ] || cp "$HOME/.gemini/trustedFolders.json" "$home/.gemini/trustedFolders.json" 2>/dev/null || true
+echo "Профиль $name. Войдите в нужный Google-аккаунт, затем выполните /quit."
+# Вход сохраняется в файл профиля: связки ключей в подменённом HOME нет, иначе macOS показывает окно
+HOME="$home" AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true agy
+# Use only logs written during this login. Older entries can name a different account.
+email="$(/usr/bin/python3 - "$home" "$lock" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+cli = Path(sys.argv[1]) / ".gemini/antigravity-cli"
+since = Path(sys.argv[2]).stat().st_mtime_ns
+logs = [p for p in [cli / "cli.log", *(cli / "log").glob("*.log")]
+        if p.is_file() and p.stat().st_mtime_ns >= since]
+for path in sorted(logs, key=lambda p: p.stat().st_mtime_ns, reverse=True):
+    matches = re.findall(r"applyAuthResult: email=([^\s,]+)", path.read_text(errors="replace"))
+    if matches:
+        print(matches[-1])
+        break
+PY
+)"
+[[ "$email" =~ ^[^@[:space:]]+@[^@[:space:]]+$ ]] || {
+  echo "agy-login: не удалось подтвердить аккаунт. Повторите вход командой bin/agy-login $name." >&2
+  exit 1
+}
+printf '%s\n' "$email" > "$lock/email"
+mv -f "$lock/email" "$home/.email"
+echo "Готово: $name → $email. Теперь задачи для этого аккаунта пойдут через профиль $name."

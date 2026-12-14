@@ -54,7 +54,7 @@ Open **CodexBar → Settings → Providers**. Enable the services you use and se
 | --- | --- |
 | Codex | Run the official Codex CLI's `codex login` or configure a supported Codex source in CodexBar. [Codex setup](https://github.com/steipete/CodexBar/blob/main/docs/codex.md) |
 | Claude | Sign in to Claude Code or select another supported Claude source. [Claude setup](https://github.com/steipete/CodexBar/blob/main/docs/claude.md) |
-| Antigravity | Sign in to Google from the Antigravity app or run `agy` from [Antigravity CLI](https://antigravity.google/product/antigravity-cli) and sign in there. Check that CodexBar can read the quota. [Antigravity setup](https://github.com/steipete/CodexBar/blob/main/docs/antigravity.md) |
+| Antigravity | Install [Antigravity CLI](https://antigravity.google/product/antigravity-cli) 1.5.22 or later and sign in by running `agy`. Use CodexBar 0.87.0 or later. [Antigravity setup](https://github.com/steipete/CodexBar/blob/main/docs/antigravity.md) |
 
 After signing in, select **Refresh** in Sigmarium. Run `./bin/check` to confirm that quotas are available. You can check specific services with `./bin/check codex claude`.
 
@@ -71,7 +71,13 @@ env CODEX_HOME="$HOME/.codex-business" codex -c 'cli_auth_credentials_store="fil
 ./bin/check codex
 ~~~
 
-After you register a profile, the Codex section displays the registered profiles. Register each Codex account you want to keep visible. For a second member of the same Business workspace, sign in to that workspace in another profile and add `--same-workspace-as codex-business-main` when registering it. Claude and Antigravity still use CodexBar.
+After you register a profile, the Codex section displays the registered profiles. Register each Codex account you want to keep visible. For a second member of the same Business workspace, sign in to that workspace in another profile and add `--same-workspace-as codex-business-main` when registering it. Claude continues to use CodexBar.
+
+### Separate Antigravity accounts
+
+Enable Antigravity in CodexBar. From the Sigmarium checkout, run `./bin/agy-login` for each additional Google account or `./bin/agy-login agy-2` to sign into an existing profile again. Choose the account in Google’s sign-in page, run `/quit` in Antigravity CLI after signing in, and refresh Sigmarium. Existing profiles in `~/.agy-profiles` appear automatically.
+
+Sigmarium reads `agy usage --json` through CodexBar for each profile. Without registered profiles, it uses the active CLI sign-in. You can verify the readings with `./bin/check antigravity`.
 
 </details>
 
@@ -91,7 +97,7 @@ Sigmarium matches these preferences to each account when the quota source identi
 <details>
 <summary>Local data and cost estimates</summary>
 
-Sigmarium reads quota measurements from the local CodexBar CLI and, for registered Codex workspaces, from the official Codex CLI. It converts used percentages into remaining percentages and shows the reset times provided by each service. When data is unavailable or stale, the panel marks that state. For Antigravity, additional model families appear when CodexBar returns measured limits for them. A star identifies the account currently signed in to Antigravity on this Mac. Other accounts can still display quotas through CodexBar.
+Sigmarium reads quota measurements from the local CodexBar CLI and, for registered Codex workspaces, from the official Codex CLI. It converts used percentages into remaining percentages and shows the reset times provided by each service. When data is unavailable or stale, the panel marks that state. For Antigravity, additional model families appear when CodexBar returns measured limits for them. A star appears when the collector can verify the current Antigravity desktop session. CLI quota readings work independently of that session.
 
 The service tiles use bundled Claude, Codex, and [Antigravity product icons](https://antigravity.google/press/). The marks identify their respective services.
 
