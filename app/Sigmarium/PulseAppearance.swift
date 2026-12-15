@@ -66,7 +66,7 @@ private let english = [
     "Объединить": "Group tiles", "Разобрать стопку": "Ungroup", "Отменить": "Cancel",
     "Предыдущий аккаунт": "Previous account", "Следующий аккаунт": "Next account",
     "Сессия": "Session", "Неделя": "Week", "30 дней": "30 days", "5 ч": "5 h", "Окно": "Window",
-    "Сброс через": "Resets in", "Время сброса": "Reset time", "неизвестно": "unknown", "ожидается": "pending",
+    "Сброс через": "Resets in", "Время сброса": "Reset time", "Оценка": "Estimate", "по расходу": "from usage", "неизвестно": "unknown", "ожидается": "pending",
     "Личный": "Personal", "Личная": "Personal", "Бизнес": "Business", "модель": "model",
     "Нет данных": "No data", "Нет данных за 30 дней": "No data for the last 30 days",
     "Квота ещё не подключена": "Quota source not connected", "Устаревшие данные": "Stale data", "Неполные данные": "Partial data",

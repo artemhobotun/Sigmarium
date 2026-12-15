@@ -18,6 +18,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().with_name("lib")))
 import codex_workspaces
+import lovable_credits
 
 PROVIDERS = ("claude", "codex", "antigravity")
 HELPER = "/Applications/CodexBar.app/Contents/Helpers/CodexBarCLI"
@@ -230,6 +231,15 @@ def antigravity_profiles(home):
     return profiles
 
 
+def profile_label(profile):
+    """Tile name for an Antigravity profile from ~/.agy-profiles/NAME/.label, for example "Slava"."""
+    try:
+        text = (profile / ".label").read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeError):
+        return None
+    return text[:24] if text and "\n" not in text else None
+
+
 def read_antigravity(cli, home):
     agy = shutil.which("agy") or shutil.which(
         "agy", path=f"/opt/homebrew/bin:/usr/local/bin:{home / '.local/bin'}")
@@ -267,6 +277,9 @@ def read_antigravity(cli, home):
                 if reported and reported.casefold() != email.casefold():
                     return unavailable
                 row["usage"]["accountEmail"] = email
+                name = profile_label(label.parent)
+                if name:
+                    row["profileLabel"] = name
             return row
         return unavailable
 
@@ -301,6 +314,8 @@ def provider_cards(provider, rows, private=False):
                 name = "antigravity-" + ("gemini" if family == "gemini" else "claude-gpt")
                 spec = {"id": name + suffix, "provider": provider, "label": label, "family": family}
                 card = quota_card(spec, row, private)
+                if private and row.get("profileLabel"):
+                    card["profileLabel"] = row["profileLabel"]
                 if family == "gemini" or any(w["remainingPercent"] is not None for w in card["windows"]):
                     cards.append(card)
         else:
@@ -363,7 +378,28 @@ def snapshot(cli, private=False):
     with ThreadPoolExecutor(max_workers=len(providers)) as pool:
         for cards in pool.map(cards_for, providers):
             output["cards"].extend(cards)
+    lovable = lovable_card(private)
+    if lovable:
+        output["cards"].append(lovable)
     return output
+
+
+def lovable_card(private, reader=lovable_credits.snapshot):
+    """Lovable credits, only after `bin/lovable login`. E-mail and plan only over the app socket."""
+    try:
+        card = reader()
+    except Exception:  # noqa: BLE001 - Lovable must never break the other cards
+        return None
+    if not isinstance(card, dict):
+        return None
+    card = dict(card)
+    card.pop("error", None)
+    card.pop("desktopTarget", None)
+    if not private:
+        card.pop("accountEmail", None)
+        card.pop("plan", None)
+        card["label"] = "Lovable"
+    return card
 
 
 def main():

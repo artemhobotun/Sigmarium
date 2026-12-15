@@ -25,6 +25,8 @@ struct QuotaCard: Codable, Identifiable {
     var windows: [QuotaWindow]
     var issue: String? = nil
     var layoutSlot: String? = nil
+    /// Antigravity profile name from ~/.agy-profiles/NAME/.label, shown instead of its number.
+    var profileLabel: String? = nil
 
     init(id: String, provider: String, label: String, accountEmail: String?, plan: String?,
          status: String, updatedAt: Date?, windows: [QuotaWindow]) {
@@ -292,7 +294,7 @@ struct AccountCard: Identifiable {
     }
 }
 
-private let providerRank = ["claude": 0, "codex": 1, "antigravity": 2]
+private let providerRank = ["claude": 0, "codex": 1, "antigravity": 2, "lovable": 3]
 
 private func antigravityRings(_ family: QuotaCard) -> [Ring] {
     ["session", "weekly", "model"].compactMap { kind in
@@ -315,15 +317,18 @@ func accountCards(from cards: [QuotaCard], antigravityDesktopKey: String? = nil)
             gravity[key, default: []].append(card)
             continue
         }
-        let title = card.provider == "claude" ? "Claude" : "Codex"
+        let title = ["claude": "Claude", "lovable": "Lovable"][card.provider] ?? "Codex"
         var sub = card.label
-        for prefix in ["claude-", "codex-"] where sub.hasPrefix(prefix) { sub.removeFirst(prefix.count) }
+        // The subtitle is only the account name: "Codex Slava" -> "Slava", "codex-3 · Plus" -> "3 · Plus".
+        for prefix in ["claude-", "codex-", "claude ", "codex "] where sub.lowercased().hasPrefix(prefix) {
+            sub.removeFirst(prefix.count)
+        }
         if sub == "main" { sub = "Main" }
         let rings = card.windows.prefix(2).enumerated().map { index, window in
             Ring(id: "\(card.id)-\(index)", label: ringLabel(window), window: window)
         }
         result.append(AccountCard(id: card.id, provider: card.provider, accountKey: card.accountKey,
-                                  title: title, subtitle: sub,
+                                  title: title, subtitle: card.provider == "lovable" ? nil : sub,
                                   email: card.accountEmail, plan: card.plan, status: card.status,
                                   rings: Array(rings), updatedAt: card.updatedAt, issue: card.issue, layoutSlot: card.layoutSlot))
     }
@@ -335,7 +340,7 @@ func accountCards(from cards: [QuotaCard], antigravityDesktopKey: String? = nil)
         let extras = thirdParty.map(antigravityRings) ?? []
         result.append(AccountCard(id: "antigravity:" + key, provider: "antigravity",
                                   accountKey: gemini?.accountKey ?? thirdParty?.accountKey, title: "Antigravity",
-                                  subtitle: gravityOrder.count > 1 ? "\(index + 1)" : nil,
+                                  subtitle: gemini?.profileLabel ?? (gravityOrder.count > 1 ? "\(index + 1)" : nil),
                                   email: gemini?.accountEmail, plan: gemini?.plan,
                                   status: gemini?.status ?? "unavailable", rings: rings, updatedAt: gemini?.updatedAt,
                                   anonymousAccount: key.isEmpty, extraRings: extras, issue: gemini?.issue,
@@ -353,7 +358,9 @@ func accountCardSlots(_ cards: [AccountCard]) -> [AccountCard?] {
 
     let primary = ["claude-main", "claude-2"].map { id in cards.first { $0.id == id } }
         + [cards.first { $0.provider == "antigravity" }]
-    let secondary = ["codex-main", "codex-2"].map { id in cards.first { $0.id == id } } + [nil]
+    // Lovable takes the free place under Antigravity.
+    let secondary = ["codex-main", "codex-2"].map { id in cards.first { $0.id == id } }
+        + [cards.first { $0.provider == "lovable" }]
     let slots = [primary, secondary].filter { row in row.contains { $0 != nil } }.flatMap { $0 }
     let placed = Set(slots.compactMap { $0?.id })
     return Array((slots + cards.filter { !placed.contains($0.id) }.map(Optional.some))
@@ -361,6 +368,12 @@ func accountCardSlots(_ cards: [AccountCard]) -> [AccountCard?] {
 }
 
 private func ringLabel(_ window: QuotaWindow) -> String {
+    if let title = window.modelTitle {
+        guard PulseLanguage.current == .en, ["daily", "balance"].contains(window.kind) else { return title }
+        return title.replacingOccurrences(of: "День", with: "Today")
+            .replacingOccurrences(of: " из ", with: " of ")
+            .replacingOccurrences(of: "Баланс", with: "Balance")
+    }
     switch window.kind {
     case "session": return "Сессия"
     case "weekly": return "Неделя"

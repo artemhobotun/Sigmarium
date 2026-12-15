@@ -79,6 +79,12 @@ Enable Antigravity in CodexBar. From the Sigmarium checkout, run `./bin/agy-logi
 
 Sigmarium reads `agy usage --json` through CodexBar for each profile. Without registered profiles, it uses the active CLI sign-in. You can verify the readings with `./bin/check antigravity`.
 
+Profile tiles are numbered. To name one, write the name to its `.label` file, for example `printf 'Slava\n' > ~/.agy-profiles/agy-2/.label`. Tile subtitles show account names exactly as you set them.
+
+### Lovable credits
+
+Run `./bin/lovable login` once to add a Lovable tile. Sigmarium registers its own read-only Lovable access (`workspaces:read projects:read`), so it cannot spend credits. The tile shows today's daily build credits and an estimated balance. Lovable reports usage, not the balance, so set the starting point from **Settings → Plans & credit usage** with `./bin/lovable set-balance 120`. Sigmarium then subtracts usage beyond the daily credits. Remove the access with `./bin/lovable logout`.
+
 </details>
 
 <details>
@@ -114,6 +120,7 @@ The indicator reports whether your displayed quotas are current. The refresh but
 
 - Run the tests with `python3 -m unittest discover -s app/tests`.
 - Build a separate app with `./bin/build "/path/to/Sigmarium.app"`.
+- The website source is in `site/`. Run `npm ci && npm run dev` there to preview it, and `npm run build:pages` to write the GitHub Pages build into `docs/`.
 - Read [Contributing](.github/CONTRIBUTING.md) or [open an issue](https://github.com/artemhobotun/Sigmarium/issues/new/choose) for help.
 - Send security reports through [GitHub's private reporting form](https://github.com/artemhobotun/Sigmarium/security/advisories/new). See the [security policy](.github/SECURITY.md).
 

@@ -1,0 +1,68 @@
+#!/usr/bin/python3 -I
+"""Lovable for Sigmarium (read-only): login once, then read the credit balance.
+
+  bin/lovable login     вход через браузер (свой доступ Sigmarium, только чтение)
+  bin/lovable credits   карточка Sigmarium в JSON (дневные кредиты и примерный баланс)
+  bin/lovable set-balance N   запомнить баланс, который сейчас показывает Lovable
+  bin/lovable raw       сырые ответы инструментов чтения (для отладки)
+  bin/lovable logout    удалить сохранённый вход Sigmarium
+"""
+import json
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().with_name("lib")))
+import lovable_mcp  # noqa: E402
+import lovable_credits  # noqa: E402
+
+
+def session():
+    token = lovable_mcp.access_token()
+    if token is None:
+        sys.exit("lovable: Sigmarium не подключён, выполните bin/lovable login")
+    return lovable_mcp.Session(token)
+
+
+def main(argv):
+    command = argv[1] if len(argv) > 1 else "credits"
+    if command == "login":
+        lovable_mcp.login()
+        print("Готово: Sigmarium подключён к Lovable (только чтение).")
+    elif command == "logout":
+        lovable_mcp.token_path().unlink(missing_ok=True)
+        print("Вход Sigmarium в Lovable удалён.")
+    elif command == "raw":
+        s = session()
+        out = {"server": s.server}
+        for tool, args in [("get_me", {}), ("list_workspaces", {})]:
+            try:
+                out[tool] = s.call(tool, args)
+            except Exception as error:  # noqa: BLE001 - debug dump
+                out[tool] = {"error": str(error)}
+        for wid in lovable_credits.workspace_ids(out.get("list_workspaces")):
+            for tool in ("get_workspace", "get_workspace_credit_usage"):
+                try:
+                    out["%s:%s" % (tool, wid)] = s.call(tool, dict({"workspace_id": wid}, **({"start_date": "2026-01-01"} if "credit" in tool else {})))
+                except Exception as error:  # noqa: BLE001
+                    out["%s:%s" % (tool, wid)] = {"error": str(error)}
+        print(json.dumps(out, ensure_ascii=False, indent=1))
+    elif command == "credits":
+        print(json.dumps(lovable_credits.snapshot(use_cache=False), ensure_ascii=False, indent=1))
+    elif command == "set-balance" and len(argv) == 3:
+        try:
+            balance = float(argv[2].replace(",", "."))
+        except ValueError:
+            sys.exit("lovable: укажите число, например bin/lovable set-balance 120")
+        if lovable_mcp.load() is None:
+            sys.exit("lovable: Sigmarium не подключён, выполните bin/lovable login")
+        config = lovable_credits.set_balance(balance)
+        print("Запомнил: баланс %g на %s. Sigmarium будет вычитать расход сверх дневных кредитов."
+              % (config["balance"], config["asOf"]))
+    else:
+        print(__doc__)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

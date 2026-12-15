@@ -83,9 +83,9 @@ private struct GaugeView: View {
             // Same box in both states: two lines, fixed width and height.
             ZStack {
                 VStack(spacing: 1) {
-                    Text(tr(window?.resetsAt == nil ? "Время сброса" : "Сброс через"))
+                    Text(tr(window?.kind == "balance" ? "Оценка" : window?.resetsAt == nil ? "Время сброса" : "Сброс через"))
                         .font(.system(size: 9.5)).foregroundStyle(.secondary)
-                    Text(resetTime(window?.resetsAt, now: now))
+                    Text(window?.kind == "balance" ? tr("по расходу") : resetTime(window?.resetsAt, now: now))
                         .font(.system(size: 11, weight: .medium)).monospacedDigit()
                 }.opacity(showExact ? 0 : 1)
                 if let date = window?.resetsAt {
@@ -148,7 +148,7 @@ private struct CardView: View {
                                provider: card.provider, profile: card.id, icon: icon, editor: iconEditor)
                 Text(card.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                 if let sub = card.subtitle {
-                    Text(tr(sub)).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                    Text(verbatim: sub).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 0).help(iconEditor == nil ? tr(identityHelp) : "")
                 if iconEditor != nil {

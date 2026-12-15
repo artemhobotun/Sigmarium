@@ -18,6 +18,7 @@ struct TileBadge: View {
             case "codex-2": return ("chevron.left.forwardslash.chevron.right", .blue)
             default: return ("terminal", .purple)
             }
+        case "lovable": return ("heart.fill", .pink)
         default: return ("arrow.up.right", .cyan)
         }
     }
