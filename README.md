@@ -120,7 +120,7 @@ The indicator reports whether your displayed quotas are current. The refresh but
 
 - Run the tests with `python3 -m unittest discover -s app/tests`.
 - Build a separate app with `./bin/build "/path/to/Sigmarium.app"`.
-- The website source is in `site/`. Run `npm ci && npm run dev` there to preview it, and `npm run build:pages` to write the GitHub Pages build into `docs/`.
+- The website is plain HTML, CSS and JavaScript in `docs/`, served by GitHub Pages. Preview it with `python3 -m http.server --directory docs` and open http://localhost:8000/.
 - Read [Contributing](.github/CONTRIBUTING.md) or [open an issue](https://github.com/artemhobotun/Sigmarium/issues/new/choose) for help.
 - Send security reports through [GitHub's private reporting form](https://github.com/artemhobotun/Sigmarium/security/advisories/new). See the [security policy](.github/SECURITY.md).
 
