@@ -79,4 +79,6 @@ elif [[ -n "$update" ]]; then
 fi
 /usr/bin/open "$target"
 echo "Sigmarium is installed at $target. Open the Σ icon in the macOS menu bar."
+# Name missing or broken Claude Code and Antigravity CLIs now, not as "No data" later.
+"$root/bin/check" --environment || true
 echo 'Verify measurements with bin/check after signing in to the providers you use.'

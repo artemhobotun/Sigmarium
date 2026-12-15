@@ -35,6 +35,18 @@ Select **Σ** in the menu bar to open Sigmārium.
 For a new version, open the Sigmarium menu and select **Check for Updates**, then **Install and Restart** when an update is available. Sigmarium builds the stable GitHub release on your Mac and keeps a backup of the previous build. To migrate an older installation to `Sigmarium.app`, quit the installed app and run `./bin/install --update` from this repository. The installer saves the old bundle and retains your preferences.
 
 <details>
+<summary>Moving from AI Pulse</summary>
+
+`./bin/install` finds an AI Pulse app with the same bundle ID and updates it in place. Sigmarium keeps the bundle ID `com.github.artemhobotun.ai-pulse`, so your tiles, order and appearance carry over. Keep its preferences: do not run `defaults delete` for that ID or remove `~/Library/Preferences/com.github.artemhobotun.ai-pulse.plist`.
+
+Once Sigmarium shows your quotas, you can delete what the move left behind:
+
+- `~/Library/Application Support/AI Pulse/Backups`: builds that AI Pulse saved during its own updates.
+- `~/Library/Application Support/Sigmarium/Backups`: the AI Pulse app saved during the move and earlier Sigmarium builds. Keep the newest folder if you may want to roll back.
+
+</details>
+
+<details>
 <summary>Install with an assistant</summary>
 
 Give an assistant with Terminal access on your Mac this prompt.
@@ -53,10 +65,10 @@ Open **CodexBar → Settings → Providers**. Enable the services you use and se
 | Provider | Where to sign in |
 | --- | --- |
 | Codex | Run the official Codex CLI's `codex login` or configure a supported Codex source in CodexBar. [Codex setup](https://github.com/steipete/CodexBar/blob/main/docs/codex.md) |
-| Claude | Sign in to Claude Code or select another supported Claude source. [Claude setup](https://github.com/steipete/CodexBar/blob/main/docs/claude.md) |
-| Antigravity | Install [Antigravity CLI](https://antigravity.google/product/antigravity-cli) 1.5.22 or later and sign in by running `agy`. Use CodexBar 0.87.0 or later. [Antigravity setup](https://github.com/steipete/CodexBar/blob/main/docs/antigravity.md) |
+| Claude | Sign in to Claude Code or select another supported Claude source. CodexBar reads Claude Code quotas through the `claude` command, so `claude` has to run in Terminal. [Claude setup](https://github.com/steipete/CodexBar/blob/main/docs/claude.md) |
+| Antigravity | Install [Antigravity CLI](https://antigravity.google/product/antigravity-cli) 1.5.22 or later and sign in by running `agy` once. The desktop app alone is not enough: CodexBar reads Antigravity quotas through `agy`. CodexBar 0.85.0 and later work; Sigmarium is tested with 0.87.0. [Antigravity setup](https://github.com/steipete/CodexBar/blob/main/docs/antigravity.md) |
 
-After signing in, select **Refresh** in Sigmarium. Run `./bin/check` to confirm that quotas are available. You can check specific services with `./bin/check codex claude`.
+After signing in, select **Refresh** in Sigmarium. Run `./bin/check` to confirm that quotas are available. You can check specific services with `./bin/check codex claude`. When a quota is missing, the tile and `./bin/check` name the reason and the fix, for example a `claude` link that points to a removed version or a missing `agy`.
 
 ### Separate Codex Personal and Business quotas
 

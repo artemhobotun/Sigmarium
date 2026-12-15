@@ -1,19 +1,89 @@
 #!/usr/bin/python3 -I
-"""Report which requested providers returned a quota, without printing account identities."""
+"""Report which requested providers returned a quota, and why the others did not.
+
+Output never contains account identities. With --environment, only check the local tools.
+"""
 import argparse
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().with_name("lib")))
+import doctor
+
+ANTIGRAVITY_CLI = "https://antigravity.google/product/antigravity-cli"
+CLAUDE_CODE = "https://docs.claude.com/en/docs/claude-code/setup"
+
+# Card issue → what to do. {reason} is filled from the local tool check when there is one.
+ADVICE = {
+    "authorization": "CodexBar lost access to the Claude Code credentials. Open CodexBar → Claude and select "
+                     "Refresh to grant access again. If Refresh does nothing, check that `claude` runs in Terminal.",
+    "claude-cli": "CodexBar reads Claude quotas through Claude Code, but {reason}. "
+                  "Reinstall Claude Code (" + CLAUDE_CODE + ") or point the link at the current version, "
+                  "then run `claude` once.",
+    "antigravity-cli": "CodexBar reads Antigravity quotas through Antigravity CLI 1.5.22 or later, but {reason}. "
+                       "Install or update it from " + ANTIGRAVITY_CLI + " and run `agy` once to sign in.",
+    "antigravity-quota-unavailable": "Antigravity CLI did not return a quota. Run `agy` and check that you are "
+                                     "signed in; for extra profiles run ./bin/agy-login.",
+    "workspace-unconfigured": "This Codex workspace is not registered. See the workspace setup in README.md.",
+    "workspace-login": "Sign in to this Codex workspace again in its CLI profile.",
+    "workspace-cli": "The Codex CLI was not found. Install it and run `codex login`.",
+    "workspace-quota": "The Codex workspace returned no quota yet. Try again after using Codex once.",
+}
+GENERIC = "quota unavailable. Check sign-in and provider settings in CodexBar."
+TOOL_CHECKS = {"claude": doctor.claude_cli, "antigravity": doctor.antigravity_cli}
+
+
+def enabled_providers():
+    """Providers turned on in CodexBar that read quotas through a local command-line tool."""
+    cli = shutil.which("codexbar", path=os.environ.get("PATH", "") + ":" + ":".join(doctor.EXTRA_PATH))
+    cli = cli or "/Applications/CodexBar.app/Contents/Helpers/CodexBarCLI"
+    try:
+        result = subprocess.run([cli, "config", "providers", "--format", "json"], stdin=subprocess.DEVNULL,
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=20)
+        rows = json.loads(result.stdout)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return []
+    return [row["provider"] for row in rows if isinstance(row, dict) and row.get("enabled") is True
+            and row.get("provider") in TOOL_CHECKS]
+
+
+def environment(providers):
+    """Print a note for each provider whose command-line tool is missing or broken."""
+    problems = 0
+    for provider in providers:
+        reason = TOOL_CHECKS[provider]()
+        if reason:
+            problems += 1
+            print(f"NOTE {provider}: " + ADVICE[provider + "-cli"].format(reason=reason))
+    return problems
+
+
+def advice(provider, cards):
+    issues = [card.get("issue") for card in cards if card.get("issue") in ADVICE]
+    if not issues:
+        reason = TOOL_CHECKS[provider]() if provider in TOOL_CHECKS else None
+        return ADVICE[provider + "-cli"].format(reason=reason) if reason else GENERIC
+    issue = issues[0]
+    reason = TOOL_CHECKS[provider]() if issue.endswith("-cli") and provider in TOOL_CHECKS else None
+    return ADVICE[issue].format(reason=reason or "it is not available")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("providers", nargs="*", help="claude, codex, antigravity")
+    parser.add_argument("--environment", action="store_true",
+                        help="only check the Claude Code and Antigravity command-line tools")
     args = parser.parse_args()
     if set(args.providers) - {"claude", "codex", "antigravity"}:
         parser.error("supported providers: claude, codex, antigravity")
+    if args.environment:
+        environment([p for p in (args.providers or enabled_providers()) if p in TOOL_CHECKS])
+        return 0
     env = dict(os.environ)
     env["PATH"] = env.get("PATH", "") + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
     executable = Path(__file__).resolve().with_name("sigmarium-data")
@@ -29,17 +99,19 @@ def main():
         }.get(data["issue"], "Quota source unavailable."))
         return 1
     cards = data["cards"]
-    wanted = args.providers or list(dict.fromkeys(card["provider"] for card in cards))
+    wanted = args.providers or list(dict.fromkeys(card["provider"] for card in cards
+                                                  if card["provider"] in ("claude", "codex", "antigravity")))
     measured = set()
     for provider in wanted:
-        matches = [card for card in cards if card["provider"] == provider and any(
+        mine = [card for card in cards if card["provider"] == provider]
+        matches = [card for card in mine if any(
             window["remainingPercent"] is not None for window in card["windows"]
         )]
         if matches:
             measured.add(provider)
             print(f"OK {provider}: {len(matches)} quota card(s)")
         else:
-            print(f"WAIT {provider}: quota unavailable. Check sign-in and provider settings in CodexBar.")
+            print(f"WAIT {provider}: " + advice(provider, mine))
     return 0 if wanted and len(measured) == len(set(wanted)) else 1
 
 

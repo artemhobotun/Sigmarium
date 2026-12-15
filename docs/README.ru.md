@@ -30,15 +30,24 @@ cd Sigmarium
 
 В меню Sigmarium выбери **«Проверить обновления…»**, затем установи найденную версию. Приложение соберёт стабильный релиз с GitHub на твоём Mac и сохранит резервную копию. Чтобы перенести прежнюю установку в `Sigmarium.app`, закрой установленное приложение и запусти `./bin/install --update` из этого репозитория. Установщик сохранит прежний пакет и настройки.
 
+### Переход с AI Pulse
+
+`./bin/install` находит AI Pulse с тем же идентификатором и обновляет его на месте. Sigmarium сохраняет идентификатор `com.github.artemhobotun.ai-pulse`, поэтому плитки, их порядок и оформление переходят как есть. Настройки не трогай: не запускай `defaults delete` для этого идентификатора и не удаляй `~/Library/Preferences/com.github.artemhobotun.ai-pulse.plist`.
+
+Когда Sigmarium показывает квоты, можно удалить то, что осталось после переезда:
+
+- `~/Library/Application Support/AI Pulse/Backups` — сборки, которые AI Pulse сохранял при своих обновлениях;
+- `~/Library/Application Support/Sigmarium/Backups` — AI Pulse, сохранённый при переезде, и прежние сборки Sigmarium. Самую новую папку стоит оставить, если может понадобиться откат.
+
 ## Подключение аккаунтов
 
 В **CodexBar → Settings → Providers** включи нужные сервисы.
 
 - **Codex.** Войди через официальный Codex CLI командой `codex login` или выбери поддерживаемый источник в CodexBar. [Источники Codex](https://github.com/steipete/CodexBar/blob/main/docs/codex.md)
-- **Claude.** Войди в Claude Code или выбери другой поддерживаемый источник. [Источники Claude](https://github.com/steipete/CodexBar/blob/main/docs/claude.md)
-- **Antigravity.** Установи [Antigravity CLI](https://antigravity.google/product/antigravity-cli) 1.5.22 или новее, запусти `agy` и войди в Google. Для квот нужен CodexBar 0.87.0 или новее. [Источники Antigravity](https://github.com/steipete/CodexBar/blob/main/docs/antigravity.md)
+- **Claude.** Войди в Claude Code или выбери другой поддерживаемый источник. CodexBar читает квоты Claude Code через команду `claude`, поэтому она должна запускаться в Терминале. [Источники Claude](https://github.com/steipete/CodexBar/blob/main/docs/claude.md)
+- **Antigravity.** Установи [Antigravity CLI](https://antigravity.google/product/antigravity-cli) 1.5.22 или новее, запусти `agy` и войди в Google. Одного настольного приложения мало: CodexBar читает квоты Antigravity через `agy`. Подходит CodexBar 0.85.0 и новее, Sigmarium проверен на 0.87.0. [Источники Antigravity](https://github.com/steipete/CodexBar/blob/main/docs/antigravity.md)
 
-После входа нажми «Обновить» в Sigmarium. Команда `./bin/check` проверит квоты из Терминала. Список аргументов позволяет выбрать сервисы, например `./bin/check codex claude`.
+После входа нажми «Обновить» в Sigmarium. Команда `./bin/check` проверит квоты из Терминала. Список аргументов позволяет выбрать сервисы, например `./bin/check codex claude`. Если квоты нет, плитка и `./bin/check` называют причину и способ исправить, например ссылку `claude` на удалённую версию или отсутствующий `agy`.
 
 ### Личная и бизнес-области Codex
 

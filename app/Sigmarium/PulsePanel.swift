@@ -125,6 +125,8 @@ private struct CardView: View {
     private var footer: String {
         if card.issue == "workspace-unconfigured" { return "Рабочая область не подключена" }
         if card.issue == "authorization" { return "Обновите доступ в CodexBar" }
+        if card.issue == "claude-cli", card.rings.isEmpty { return "Не найден Claude Code CLI" }
+        if card.issue == "antigravity-cli", card.rings.isEmpty { return "Нужен Antigravity CLI (agy)" }
         if card.issue == "quota-source" { return "Квота ещё не подключена" }
         if card.issue == "workspace-login" { return "Проверьте вход в рабочую область" }
         if card.issue == "workspace-cli" { return "Не найден Codex CLI" }

@@ -18,6 +18,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().with_name("lib")))
 import codex_workspaces
+import doctor
 import lovable_credits
 
 PROVIDERS = ("claude", "codex", "antigravity")
@@ -112,6 +113,31 @@ def antigravity_windows(row, family):
     return windows
 
 
+def row_text(row):
+    """Error and diagnostic text CodexBar attached to a row, lowercased."""
+    parts = []
+
+    def walk(value):
+        if isinstance(value, str):
+            parts.append(value)
+        elif isinstance(value, dict):
+            for item in value.values():
+                walk(item)
+        elif isinstance(value, list):
+            for item in value:
+                walk(item)
+
+    usage = row.get("usage") if isinstance(row.get("usage"), dict) else {}
+    for value in (row.get("error"), row.get("diagnostic"), row.get("diagnostics"),
+                  usage.get("diagnostic"), usage.get("diagnostics")):
+        walk(value)
+    return " ".join(parts).casefold()
+
+
+def measured(card):
+    return any(window["remainingPercent"] is not None for window in card["windows"])
+
+
 def quota_card(card, row, private=False):
     usage = row.get("usage")
     result = {k: card[k] for k in ("id", "provider", "label")}
@@ -121,10 +147,16 @@ def quota_card(card, row, private=False):
     result.update(status="error", updatedAt=None, windows=[])
     if row.get("issue"):
         result["issue"] = row["issue"]
+    text = row_text(row)
     if card["provider"] == "claude" and isinstance(row.get("error"), dict):
         message = str(row["error"].get("message", "")).casefold()
         if any(hint in message for hint in ("re-grant", "credentials changed", "no claude session key")):
             result["issue"] = "authorization"
+    if card["provider"] == "claude" and "no available fetch strategy" in text:
+        result["issue"] = "claude-cli"
+    # An offline Antigravity row carries the reason in its diagnostic, for example "Update agy".
+    if card["provider"] == "antigravity" and (row.get("source") == "offline" or re.search(r"\bagy\b", text)):
+        result["issue"] = "antigravity-cli"
     if row.get("error") or not isinstance(usage, dict):
         return result
     result["updatedAt"] = date(usage.get("updatedAt"))
@@ -147,9 +179,11 @@ def quota_card(card, row, private=False):
             window = quota_window(kind, raw, True)
             window["windowMinutes"] = minutes if type(minutes) is int and minutes > 0 else None
             windows.append(window)
-    measured = sum(w["remainingPercent"] is not None for w in windows)
-    if measured:
-        result["status"] = "ok" if measured == len(windows) and result["updatedAt"] else "partial"
+    count = sum(w["remainingPercent"] is not None for w in windows)
+    if count and result.get("issue") == "antigravity-cli":
+        del result["issue"]
+    if count:
+        result["status"] = "ok" if count == len(windows) and result["updatedAt"] else "partial"
     else:
         result["status"] = "unavailable"
     return result
@@ -372,8 +406,8 @@ def snapshot(cli, private=False):
         if provider == "codex" and profiles:
             return workspace_cards(profiles, private)
         if provider == "antigravity":
-            return provider_cards(provider, read_antigravity(cli, Path.home()), private)
-        return provider_cards(provider, fetch(cli, provider), private)
+            return explain(provider, provider_cards(provider, read_antigravity(cli, Path.home()), private))
+        return explain(provider, provider_cards(provider, fetch(cli, provider), private))
 
     with ThreadPoolExecutor(max_workers=len(providers)) as pool:
         for cards in pool.map(cards_for, providers):
@@ -382,6 +416,16 @@ def snapshot(cli, private=False):
     if lovable:
         output["cards"].append(lovable)
     return output
+
+
+def explain(provider, cards, checks={"claude": doctor.claude_cli, "antigravity": doctor.antigravity_cli}):
+    """When nothing was measured, name a missing or broken command-line tool instead of "No data"."""
+    if provider not in checks or any(measured(card) for card in cards):
+        return cards
+    if checks[provider]():
+        for card in cards:
+            card["issue"] = provider + "-cli"
+    return cards
 
 
 def lovable_card(private, reader=lovable_credits.snapshot):

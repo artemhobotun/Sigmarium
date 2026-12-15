@@ -17,6 +17,10 @@ struct HealthCheck {
             anyFresh = anyFresh || fresh
             if card.issue == "authorization" {
                 issues.append("\(title): обновите доступ в CodexBar")
+            } else if card.issue == "claude-cli" {
+                issues.append("\(title): не найден Claude Code CLI, запустите bin/check")
+            } else if card.issue == "antigravity-cli" {
+                issues.append("\(title): нужен Antigravity CLI (agy) 1.5.22+, запустите bin/check")
             } else if card.issue == "antigravity-quota-unavailable" {
                 issues.append("\(title): Квота Antigravity недоступна")
             } else if windows.allSatisfy({ $0?.remainingPercent == nil }) {
